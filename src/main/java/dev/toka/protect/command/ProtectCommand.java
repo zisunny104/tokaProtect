@@ -18,7 +18,7 @@ public final class ProtectCommand extends Command {
     private static final String[] VALUES = {"allow", "deny", "inherit"};
     /** Basics first; the topics for administrators follow, one page group each. */
     public static final List<HelpPages.Section> SECTIONS = List.of(
-            new HelpPages.Section("read", null, List.of("flags", "info", "menu")),
+            new HelpPages.Section("read", null, List.of("flags", "info", "menu", "fly")),
             new HelpPages.Section("flags", "tokaprotect.admin", List.of("status", "show", "set", "layers", "enforce", "reset", "reload", "permissions")),
             new HelpPages.Section("log", "tokaprotect.admin", List.of("log", "logCheck", "logPlayer", "logCommands", "logStats")),
             new HelpPages.Section("rollback", "tokaprotect.admin", List.of("rollback", "rollbackConfirm")));
@@ -46,6 +46,7 @@ public final class ProtectCommand extends Command {
         // Built aside and swapped in whole: the network thread encodes the command list at any moment, and a half-built map would leave enum references dangling.
         var rebuiltParams = new java.util.HashMap<String, cn.nukkit.command.data.CommandParameter[]>();
         rebuiltParams.put("read", new CommandParameter[]{word("action", false, "TokaProtectRead", "flags", "info", "status", "menu", "reload")});
+        rebuiltParams.put("fly", new CommandParameter[]{word("action", false, "TokaProtectFly", "fly"), word("value", true, "TokaProtectFlyValue", "on", "off")});
         rebuiltParams.put("help", new CommandParameter[]{word("action", false, "TokaProtectHelp", "help"), CommandParameter.newType("page", true, CommandParamType.INT)});
         rebuiltParams.put("logHere", new CommandParameter[]{word("action", false, "TokaProtectLog", "log"), word("what", false, "TokaProtectLogHere", "here"),
                 CommandParameter.newType("radius", true, CommandParamType.INT), CommandParameter.newType("time", true, CommandParamType.STRING), CommandParameter.newType("page", true, CommandParamType.INT)});
@@ -95,6 +96,7 @@ public final class ProtectCommand extends Command {
                 }
                 case "reload" -> { admin(sender); plugin.reloadSettings(); send(sender, "reload.done"); }
                 case "info" -> info(sender);
+                case "fly" -> fly(sender, args);
                 case "status" -> { admin(sender); status(sender); }
                 case "log" -> { admin(sender); log(sender, args); }
                 case "rollback" -> { admin(sender); rollback(sender, args); }
@@ -145,6 +147,45 @@ public final class ProtectCommand extends Command {
             String source = result.decidedBy().map(layer -> plugin.text(sender, "layer." + layer.kind().name().toLowerCase(Locale.ROOT), shorten(layer))).orElse(plugin.text(sender, "layer.default"));
             send(sender, "info.row", flag.id(), word(sender, result.allowed()), source);
         }
+    }
+
+    /** Whether a wider layer set by an administrator keeps the owner from allowing flight here. */
+    static boolean forbidden(FlagTable table, String world, String regionId, String claimId) {
+        var wider = new java.util.ArrayList<Layer>(List.of(Layer.world(world)));
+        if (regionId != null) wider.add(Layer.region(regionId));
+        for (Layer layer : wider)
+            if (table.get(layer, Flag.FLY).filter(s -> s.value() == Setting.Value.DENY).isPresent()) return true;
+        wider.add(Layer.claim(claimId));
+        return wider.stream().anyMatch(layer -> table.get(layer, Flag.FLY).filter(Setting::enforced).isPresent());
+    }
+
+    /** /protect fly [on|off]: the owner of a claim switches flight for the claim they stand in. */
+    private void fly(CommandSender sender, String[] args) throws IOException {
+        if (!(sender instanceof Player player)) throw new IllegalArgumentException("PLAYER_ONLY");
+        String world = player.getLevel().getFolderName();
+        int x = player.getFloorX(), y = player.getFloorY(), z = player.getFloorZ();
+        var claims = plugin.places().claimsAt(world, x, y, z);
+        var own = claims == null ? List.<String>of() : claims.stream().map(Rules.Claim::id)
+                .filter(id -> plugin.places().owns(player.getUniqueId(), id)).toList();
+        if (own.isEmpty()) { send(sender, "fly.notOwner"); return; }
+        boolean now = plugin.rules().allowed(Flag.FLY, world, x, y, z);
+        boolean on = args.length < 2 ? !now : switch (args[1].toLowerCase(Locale.ROOT)) {
+            case "on" -> true;
+            case "off" -> false;
+            default -> throw new IllegalArgumentException("USAGE");
+        };
+        String region = plugin.places().regionAt(world, x, y, z);
+        FlagTable table = plugin.rules().table();
+        for (String id : own) {
+            var enforced = table.get(Layer.claim(id), Flag.FLY).filter(Setting::enforced).isPresent();
+            if (enforced || on && forbidden(table, world, region, id)) { send(sender, "fly.locked"); return; }
+            table = table.with(Layer.claim(id), Flag.FLY, new Setting(on ? Setting.Value.ALLOW : Setting.Value.DENY, false));
+        }
+        plugin.save(table);
+        for (String id : own)
+            plugin.info("log.flag", sender.getName(), "claim", id, Flag.FLY.id(), plugin.text(sender, "log.value." + (on ? "allow" : "deny")), "");
+        send(sender, on ? "fly.on" : "fly.off");
+        if (on && !player.hasPermission(dev.toka.protect.listener.FlightListener.PERMISSION)) send(sender, "fly.noPermission");
     }
 
     private void status(CommandSender sender) {

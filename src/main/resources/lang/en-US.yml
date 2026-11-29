@@ -41,6 +41,7 @@ help:
     flags: "§bChange flags (administrators)"
     log: "§bBlock and command logs (administrators)"
     rollback: "§bUndo block changes (administrators)"
+  fly: "§e/protect fly [on|off] §7- §bSwitch flight in your own claim"
   menu: "§e/protect menu §7- §bOpen the protect window (administrators: /protect alone does it)"
   reload: "§e/protect reload §7- §bRead the settings and texts again"
   permissions: "§8Permissions: tokaprotect.use looks; tokaprotect.admin manages; tokaprotect.fly may fly; tokaprotect.fly.bypass skips the flight check. Administrators also include operators and toka.identity.admin."
@@ -213,3 +214,9 @@ win:
     other: "§lOther"
   inherit: "Follow the layer above (while on, the switch above is ignored)"
   rollbackYes: "Roll back"
+fly:
+  "on": "§aFlight is now allowed in this claim."
+  "off": "§aFlight is now not allowed in this claim."
+  notOwner: "§cStand in a claim of your own."
+  locked: "§cAn administrator locked the flight setting here."
+  noPermission: "§eThe claim allows it, but you do not have the flight permission."

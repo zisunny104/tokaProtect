@@ -17,6 +17,7 @@ public final class Places implements Rules.Places {
     private volatile Method regionAt;
     private volatile Method regionByName;
     private volatile Method claimsAt;
+    private volatile Method ownsClaim;
 
     public Places(Server server) {
         this.server = server;
@@ -30,11 +31,20 @@ public final class Places implements Rules.Places {
         regionAt = method(regions, "regionIdAt", String.class, int.class, int.class, int.class);
         regionByName = method(regions, "regionIdByName", String.class);
         claimsAt = method(land, "claimsAtJson", String.class, int.class, int.class, int.class);
+        ownsClaim = method(land, "ownsClaim", java.util.UUID.class, String.class);
     }
 
     public boolean hasRegions() { return regionAt != null; }
 
     public boolean hasClaims() { return claimsAt != null; }
+
+    /** False without tokaLand, or with one too old to tell. */
+    public boolean owns(java.util.UUID player, String claimId) {
+        Method lookup = ownsClaim;
+        if (lookup == null) return false;
+        try { return (Boolean) lookup.invoke(null, player, claimId); }
+        catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) { return false; }
+    }
 
     private Class<?> api(String plugin, String type) {
         Plugin found = server.getPluginManager().getPlugin(plugin);
