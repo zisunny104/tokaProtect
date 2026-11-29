@@ -14,7 +14,6 @@ import java.util.*;
 
 /** /protect: look at the rules here, and for administrators change them layer by layer. */
 public final class ProtectCommand extends Command {
-    private static final String[] LAYERS = {"world", "region", "claim"};
     private static final String[] VALUES = {"allow", "deny", "inherit"};
     /** Basics first; the topics for administrators follow, one page group each. */
     public static final List<HelpPages.Section> SECTIONS = List.of(

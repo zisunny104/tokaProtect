@@ -46,7 +46,6 @@ import java.util.function.Consumer;
 public final class ProtectWindow implements Listener {
     private static final int PER_PAGE = 10;
     private static final String[] LAYERS = {"world", "region", "claim"};
-    private static final String[] VALUES = {"allow", "deny", "inherit"};
 
     private record Entry(Player player, Consumer<PlayerFormRespondedEvent> handler) {}
 
