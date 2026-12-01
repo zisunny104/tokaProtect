@@ -60,6 +60,23 @@ public class RollbackPlanTest {
         assertEquals(8, plan.get(1).expectedId());
     }
 
+    private static LogStore.Row at(long t, Action action, int y, int block, int prev) {
+        return new LogStore.Row(t, t, ALEX, "Alex", null, action, "w", 0, y, 0, block, 0, prev, 0, null);
+    }
+
+    @Test public void fallenSandGoesBackUpAndTheBlocksComeBackBottomUp() {
+        int sand = 12;
+        // stone at 64 is broken, the sand above it drops into the gap
+        var plan = RollbackPlan.build(List.of(at(1, Action.BREAK, 64, STONE, STONE), at(2, Action.FALL, 65, sand, sand), at(3, Action.LAND, 64, sand, AIR)));
+        assertEquals(2, plan.size());
+        assertEquals(64, plan.get(0).y());
+        assertEquals(STONE, plan.get(0).restoreId());
+        assertEquals(sand, plan.get(0).expectedId());
+        assertEquals(65, plan.get(1).y());
+        assertEquals(sand, plan.get(1).restoreId());
+        assertEquals(AIR, plan.get(1).expectedId());
+    }
+
     @Test public void aBrokenSignComesBackWithItsText() {
         byte[] text = {1, 2, 3};
         var plan = RollbackPlan.build(List.of(new LogStore.Row(1, 1, ALEX, "Alex", null, Action.BREAK, "w", 0, 64, 0, 63, 0, 63, 0, text)));

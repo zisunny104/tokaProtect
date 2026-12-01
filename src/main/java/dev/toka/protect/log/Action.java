@@ -4,7 +4,9 @@ package dev.toka.protect.log;
 public enum Action {
     PLACE(0), BREAK(1), FILL(2), EMPTY(3), IGNITE(4), EXPLODE(5),
     /** A block turned into another by a tool or an item: stripped, tilled, flattened, waxed, dyed. The previous block is what a rollback puts back. */
-    CHANGE(6);
+    CHANGE(6),
+    /** A block that lost its support left this spot as a falling block, and the spot it came down on. */
+    FALL(7), LAND(8);
 
     private final int code;
 

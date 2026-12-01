@@ -20,7 +20,8 @@ public final class ProtectCommand extends Command {
             new HelpPages.Section("read", null, List.of("flags", "info", "menu", "fly")),
             new HelpPages.Section("flags", "tokaprotect.admin", List.of("status", "show", "set", "layers", "enforce", "reset", "reload", "permissions")),
             new HelpPages.Section("log", "tokaprotect.admin", List.of("log", "logCheck", "logPlayer", "logCommands", "logStats")),
-            new HelpPages.Section("rollback", "tokaprotect.admin", List.of("rollback", "rollbackConfirm")));
+            new HelpPages.Section("rollback", "tokaprotect.admin", List.of("rollback", "rollbackConfirm")),
+            new HelpPages.Section("isolate", "tokaprotect.admin", List.of("isolate", "isolateNote")));
     private final Main plugin;
     private final HelpPages help;
 
@@ -74,6 +75,9 @@ public final class ProtectCommand extends Command {
         rebuiltParams.put("setOther", new CommandParameter[]{word("action", false, "TokaProtectSet", "set"), word("layer", false, "TokaProtectLayerOther", "region", "claim"),
                 CommandParameter.newType("target", CommandParamType.STRING), CommandParameter.newEnum("flag", flagIds), word("value", false, "TokaProtectValue", VALUES),
                 word("force", true, "TokaProtectForce", "enforce")});
+        rebuiltParams.put("isolate", new CommandParameter[]{word("action", false, "TokaProtectIsolate", "isolate"),
+                CommandParameter.newType("player", false, CommandParamType.TARGET), word("value", true, "TokaProtectIsolateOff", "off")});
+        rebuiltParams.put("isolateList", new CommandParameter[]{word("action", false, "TokaProtectIsolate", "isolate"), word("what", false, "TokaProtectIsolateList", "list")});
         setCommandParameters(rebuiltParams);
     }
 
@@ -99,6 +103,7 @@ public final class ProtectCommand extends Command {
                 case "status" -> { admin(sender); status(sender); }
                 case "log" -> { admin(sender); log(sender, args); }
                 case "rollback" -> { admin(sender); rollback(sender, args); }
+                case "isolate" -> { admin(sender); isolate(sender, args); }
                 case "reset" -> { admin(sender); reset(sender, args); }
                 case "show" -> { admin(sender); show(sender, args); }
                 case "set" -> { admin(sender); set(sender, args); }
@@ -113,7 +118,8 @@ public final class ProtectCommand extends Command {
     }
 
     private static final Set<String> CODES = Set.of("USAGE", "LOG_OFF", "AUDIT_OFF", "PLAYER_ONLY", "RADIUS", "ROLLBACK_RUNNING", "REGION_UNKNOWN", "WORLD_UNKNOWN",
-            "UNKNOWN_FLAG", "UNKNOWN_FEATURE", "LOG_PLAYER_UNKNOWN", "ITEMS_OFF");
+            "UNKNOWN_FLAG", "UNKNOWN_FEATURE", "LOG_PLAYER_UNKNOWN", "ITEMS_OFF",
+            "PLAYER_OFFLINE", "ISOLATE_ADMIN");
 
     /** The reason in words: known codes and number or id mistakes get a sentence, anything else is shown as it is. */
     public String describe(CommandSender sender, Exception failure) {
@@ -292,6 +298,33 @@ public final class ProtectCommand extends Command {
         long span = args.length > 3 ? dev.toka.protect.log.TimeSpan.parseMillis(args[3]) : 86_400_000L;
         int page = args.length > 4 ? Integer.parseInt(args[4]) : 1;
         audit.show(sender, actor, who.equals("*") ? "*" : who, System.currentTimeMillis() - span, page);
+    }
+
+    /** /protect isolate <player> [off] | list */
+    private void isolate(CommandSender sender, String[] args) {
+        var isolation = plugin.isolation();
+        if (need(args, 1).equalsIgnoreCase("list") && args.length == 2) {
+            var names = isolation.names();
+            if (names.isEmpty()) send(sender, "isolate.none");
+            else send(sender, "isolate.list", names.size(), String.join(", ", names));
+            return;
+        }
+        boolean off = args.length > 2 && args[args.length - 1].equalsIgnoreCase("off");
+        // Names may hold spaces, typed with or without quotes.
+        String name = String.join(" ", Arrays.copyOfRange(args, 1, off ? args.length - 1 : args.length)).replace("\"", "");
+        if (off) {
+            String freed = isolation.remove(name);
+            if (freed == null) { send(sender, "isolate.notIsolated", name); return; }
+            plugin.info("log.isolateOff", sender.getName(), freed);
+            send(sender, "isolate.off", freed);
+            return;
+        }
+        Player target = plugin.getServer().getPlayerExact(name);
+        if (target == null) throw new IllegalArgumentException("PLAYER_OFFLINE");
+        if (plugin.isAdmin(target)) throw new IllegalArgumentException("ISOLATE_ADMIN");
+        if (!isolation.add(target)) { send(sender, "isolate.already", target.getName()); return; }
+        plugin.info("log.isolateOn", sender.getName(), target.getName());
+        send(sender, "isolate.on", target.getName());
     }
 
     private void reset(CommandSender sender, String[] args) {

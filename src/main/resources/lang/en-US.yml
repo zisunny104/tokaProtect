@@ -17,6 +17,8 @@ err:
   USAGE: "Wrong usage; type /protect help."
   LOG_OFF: "The block log is not running."
   ITEMS_OFF: "The container item log is not enabled."
+  PLAYER_OFFLINE: "That player is not online."
+  ISOLATE_ADMIN: "Administrators cannot be isolated."
   AUDIT_OFF: "The command audit is not running."
   PLAYER_ONLY: "Only a player in the game can use this command."
   RADIUS: "The radius must be between 0 and 64."
@@ -36,11 +38,13 @@ help:
     flags: "Flags"
     log: "Logs"
     rollback: "Rollback"
+    isolate: "Isolate"
   sec:
     read: "§bBasics: look at the rules here"
     flags: "§bChange flags (administrators)"
     log: "§bBlock and command logs (administrators)"
     rollback: "§bUndo block changes (administrators)"
+    isolate: "§bIsolate a player (administrators)"
   fly: "§e/protect fly [on|off] §7- §bSwitch flight in your own claim"
   menu: "§e/protect menu §7- §bOpen the protect window (administrators: /protect alone does it)"
   reload: "§e/protect reload §7- §bRead the settings and texts again"
@@ -60,6 +64,8 @@ help:
   logStats: "§e/protect log stats §7- §bShow the row count, oldest entry and file size"
   rollback: "§e/protect rollback player <name> [time] §7- §bPreview undoing someone's block changes (default 1d); also here [radius] [time], confirm, cancel"
   enforce: "§8enforce stops layers below from overriding it. inherit clears the setting and follows the layer above."
+  isolate: "§e/protect isolate <player> [off] §7- §bIsolate or release; §e/protect isolate list §7- §bList isolated players"
+  isolateNote: "§8While isolated nothing they do takes effect, only their own screen shows it; ends when they leave or are released."
 flags:
   title: "§6=== §f§lProtect Flags§r §6==="
   row: "§e${0} §7- ${1} §8| §b${2}"
@@ -89,6 +95,9 @@ feature:
   tripped: "§cswitched off automatically: ${0}"
 log:
   commandTaken: "§bThe command §a/protect §bis taken by the plugin §a${0}§b; no replacement registered"
+  isolateOn: "§a${0} §bisolated §a${1}"
+  isolateOff: "§a${0} §breleased §a${1}"
+  isolationEnded: "§a${0} §bleft; isolation ended"
   commandFailed: "§cCould not register the command §a/protect§c; check for a command clash"
   loadFailed: "§cThe protect plugin did not load and is disabled, so the saved data is not overwritten"
   purged: "§bBlock log: removed §a${0} §bold or surplus rows"
@@ -140,6 +149,8 @@ log:
     ignite: "lit"
     explode: "exploded"
     change: "changed"
+    fall: "fell"
+    land: "landed"
 audit:
   row: "§7${0} §b${1} §8[${2}] §f${3}"
   kind:
@@ -220,3 +231,10 @@ fly:
   notOwner: "§cStand in a claim of your own."
   locked: "§cAn administrator locked the flight setting here."
   noPermission: "§eThe claim allows it, but you do not have the flight permission."
+isolate:
+  "on": "§a[Protect] §f${0} §ais isolated: nothing they do takes effect until they leave or are released."
+  "off": "§a[Protect] §f${0} §ais released."
+  already: "§e[Protect] ${0} is already isolated."
+  notIsolated: "§e[Protect] ${0} is not isolated."
+  none: "§e[Protect] Nobody is isolated."
+  list: "§b[Protect] ${0} isolated: §f${1}"

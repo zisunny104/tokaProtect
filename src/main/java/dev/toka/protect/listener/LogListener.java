@@ -4,14 +4,17 @@ import cn.nukkit.Player;
 import cn.nukkit.block.Block;
 import cn.nukkit.block.BlockID;
 import cn.nukkit.entity.Entity;
+import cn.nukkit.entity.item.EntityFallingBlock;
 import cn.nukkit.entity.item.EntityPrimedTNT;
 import cn.nukkit.event.EventHandler;
 import cn.nukkit.event.EventPriority;
 import cn.nukkit.event.Listener;
 import cn.nukkit.event.block.BlockBreakEvent;
 import cn.nukkit.event.block.BlockExplodeEvent;
+import cn.nukkit.event.block.BlockFallEvent;
 import cn.nukkit.event.block.BlockIgniteEvent;
 import cn.nukkit.event.block.BlockPlaceEvent;
+import cn.nukkit.event.entity.EntityBlockChangeEvent;
 import cn.nukkit.event.entity.EntityExplodeEvent;
 import cn.nukkit.event.player.PlayerBucketEmptyEvent;
 import cn.nukkit.event.player.PlayerInteractEvent;
@@ -24,6 +27,7 @@ import dev.toka.protect.Feature;
 import dev.toka.protect.flag.Flag;
 import dev.toka.protect.flag.Rules;
 import dev.toka.protect.log.Action;
+import dev.toka.protect.log.Falls;
 import dev.toka.protect.log.ItemCodec;
 import dev.toka.protect.log.ItemRecord;
 import dev.toka.protect.log.LogRecord;
@@ -49,6 +53,9 @@ public final class LogListener implements Listener {
     private final LogWriter<ItemRecord> items;
     private final int itemBytes;
     private final dev.toka.protect.log.Spills spills = new dev.toka.protect.log.Spills(120_000L);
+
+    /** Who last disturbed a spot, so blocks that fall afterwards are logged under the same name. */
+    private final Falls falls = new Falls(60_000L, 50_000);
 
     public LogListener(Main plugin, Rules rules, LogWriter<LogRecord> writer, Breaker breaker, int explosionLimit, TileNbt tiles, LogWriter<ItemRecord> items, int itemBytes) {
         this.plugin = plugin;
@@ -85,16 +92,66 @@ public final class LogListener implements Listener {
         }
     }
 
+    private void disturbed(Player player, Block block) {
+        falls.disturbed(block.getLevel().getFolderName(), block.getFloorX(), block.getFloorY(), block.getFloorZ(),
+                new Falls.Who(player.getUniqueId(), player.getName(), null), System.currentTimeMillis());
+    }
+
+    /** A block is about to fall: logged under whoever disturbed it or a neighbour. Natural falls are not logged. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFall(BlockFallEvent event) {
+        Block block = event.getBlock();
+        if (!recording(block)) return;
+        long now = System.currentTimeMillis();
+        Falls.Who who = falls.falling(block.getLevel().getFolderName(), block.getFloorX(), block.getFloorY(), block.getFloorZ(), now);
+        if (who != null) fallRow(who, now, Action.FALL, block, block.getId(), block.getDamage(), block.getId(), block.getDamage());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onLand(EntityBlockChangeEvent event) {
+        if (!(event.getEntity() instanceof EntityFallingBlock)) return;
+        Block from = event.getFrom(), to = event.getTo();
+        if (to.getId() == BlockID.POINTED_DRIPSTONE || !recording(from)) return;
+        long now = System.currentTimeMillis();
+        Falls.Who who = falls.landing(from.getLevel().getFolderName(), from.getFloorX(), from.getFloorZ(), now);
+        if (who == null) return;
+        int id = to.getId();
+        // Concrete powder that comes down next to water is concrete by the time anyone looks.
+        if (id == BlockID.CONCRETE_POWDER && nextToWater(from)) id = BlockID.CONCRETE;
+        fallRow(who, now, Action.LAND, from, id, to.getDamage(), from.getId(), from.getDamage());
+    }
+
+    private static boolean nextToWater(Block at) {
+        for (var face : cn.nukkit.math.BlockFace.values()) {
+            if (face == cn.nukkit.math.BlockFace.DOWN) continue;
+            int id = at.getSide(face).getId();
+            if (id == BlockID.WATER || id == BlockID.STILL_WATER) return true;
+        }
+        return false;
+    }
+
+    private void fallRow(Falls.Who who, long now, Action action, Block at, int id, int meta, int prevId, int prevMeta) {
+        try {
+            writer.offer(new LogRecord(now, who.actor(), who.name(), who.cause(), action, at.getLevel().getFolderName(),
+                    at.getFloorX(), at.getFloorY(), at.getFloorZ(), id, meta, prevId, prevMeta));
+        } catch (RuntimeException error) {
+            failed(error);
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         Block block = event.getBlock();
-        if (recording(block)) write(event.getPlayer(), Action.PLACE, block, block.getId(), block.getDamage(), event.getBlockReplace().getId(), event.getBlockReplace().getDamage(), false);
+        if (!recording(block)) return;
+        disturbed(event.getPlayer(), block);
+        write(event.getPlayer(), Action.PLACE, block, block.getId(), block.getDamage(), event.getBlockReplace().getId(), event.getBlockReplace().getDamage(), false);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         Block block = event.getBlock();
         if (!recording(block)) return;
+        disturbed(event.getPlayer(), block);
         write(event.getPlayer(), Action.BREAK, block, block.getId(), block.getDamage(), block.getId(), block.getDamage(), true);
         spill(event.getPlayer().getUniqueId(), event.getPlayer().getName(), block);
     }
@@ -194,7 +251,9 @@ public final class LogListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onFill(PlayerBucketFillEvent event) {
         Block liquid = event.getBlockClicked();
-        if (recording(liquid)) write(event.getPlayer(), Action.FILL, liquid, liquid.getId(), liquid.getDamage(), liquid.getId(), liquid.getDamage(), false);
+        if (!recording(liquid)) return;
+        disturbed(event.getPlayer(), liquid);
+        write(event.getPlayer(), Action.FILL, liquid, liquid.getId(), liquid.getDamage(), liquid.getId(), liquid.getDamage(), false);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -259,6 +318,8 @@ public final class LogListener implements Listener {
             for (Block block : blocks) {
                 if (written++ >= explosionLimit) break;
                 String world = block.getLevel().getFolderName();
+                falls.disturbed(world, block.getFloorX(), block.getFloorY(), block.getFloorZ(),
+                        player != null ? new Falls.Who(player.getUniqueId(), player.getName(), null) : new Falls.Who(null, null, cause), now);
                 if (container(block.getId())) spill(player != null ? player.getUniqueId() : ItemRecord.NOBODY, player != null ? player.getName() : cause, block);
                 writer.offer(player != null
                         ? LogRecord.byPlayer(now, player.getUniqueId(), player.getName(), Action.EXPLODE, world, block.getFloorX(), block.getFloorY(), block.getFloorZ(), block.getId(), block.getDamage(), block.getId(), block.getDamage(), tiles.capture(block))

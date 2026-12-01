@@ -12,7 +12,7 @@ import static org.junit.Assert.*;
 public class ButtonTextTest {
     private static final String[] BUTTON_KEYS = {
             "win.flags", "win.log", "win.rollback", "win.help", "win.close", "win.cancel", "win.back", "win.prev", "win.next",
-            "win.search", "win.rollbackThis", "win.rollbackYes", "help.name.read", "help.name.flags", "help.name.log", "help.name.rollback"};
+            "win.search", "win.rollbackThis", "win.rollbackYes", "help.name.read", "help.name.flags", "help.name.log", "help.name.rollback", "help.name.isolate"};
 
     private static Object find(Object node, String path) {
         for (String part : path.split("[.]")) node = ((Map<?, ?>) node).get(part);

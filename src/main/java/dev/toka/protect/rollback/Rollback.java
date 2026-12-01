@@ -199,7 +199,9 @@ public final class Rollback implements AutoCloseable {
         Vector3 at = new Vector3(entry.x(), entry.y(), entry.z());
         var now = level.getBlock(at);
         if (now.getId() != entry.expectedId() || now.getDamage() != entry.expectedMeta()) return false;
-        level.setBlock(at, Block.get(entry.restoreId(), entry.restoreMeta()), false, true);
+        // No block updates: restored sand and gravel must not start falling while the rest is still being put back.
+        level.setBlock(at, Block.get(entry.restoreId(), entry.restoreMeta()), false, false);
+        level.addLightUpdate(entry.x(), entry.y(), entry.z());
         TileNbt.restore(level, entry.x(), entry.y(), entry.z(), entry.restoreNbt());
         // A container without saved data still has to be a working one, so give it an empty tile (the item step fills it).
         if (entry.restoreNbt() == null && level.getBlockEntity(at) == null) {

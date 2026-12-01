@@ -63,6 +63,8 @@ public final class Main extends PluginBase implements Listener {
     private Inspector inspector;
     private dev.toka.protect.listener.FlightListener flight;
     private dev.toka.protect.rollback.Rollback rollback;
+    /** Kept apart from wire(), so a reload does not free anyone. */
+    private dev.toka.protect.listener.Isolation isolation;
     private ProtectWindow windows;
     /** Listeners made by wire(), so a reload can take them down. */
     private final List<Listener> listeners = new java.util.ArrayList<>();
@@ -82,6 +84,8 @@ public final class Main extends PluginBase implements Listener {
             places = new Places(getServer());
             getServer().getPluginManager().registerEvents(this, this);
             wire();
+            isolation = new dev.toka.protect.listener.Isolation(this);
+            getServer().getPluginManager().registerEvents(isolation, this);
             windows = new ProtectWindow(this);
             getServer().getPluginManager().registerEvents(windows, this);
             command = new ProtectCommand(this);
@@ -308,6 +312,7 @@ public final class Main extends PluginBase implements Listener {
     public dev.toka.protect.log.ItemStore itemStore() { return itemStore; }
     public dev.toka.protect.rollback.Rollback rollback() { return rollback; }
     public Inspector inspector() { return inspector; }
+    public dev.toka.protect.listener.Isolation isolation() { return isolation; }
     public LogWriter<LogRecord> logWriter() { return logWriter; }
     public AuditView auditView() { return auditView; }
     public Mode mode() { return mode; }

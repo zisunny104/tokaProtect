@@ -17,6 +17,8 @@ err:
   USAGE: "用法錯誤，輸入 /protect help 查看。"
   LOG_OFF: "方塊紀錄沒有啟用。"
   ITEMS_OFF: "箱子物品紀錄沒有啟用。"
+  PLAYER_OFFLINE: "這位玩家不在線上。"
+  ISOLATE_ADMIN: "不能隔離管理員。"
   AUDIT_OFF: "指令稽核沒有啟用。"
   PLAYER_ONLY: "這個指令只能由玩家在遊戲內使用。"
   RADIUS: "半徑必須在 0 到 64 之間。"
@@ -36,11 +38,13 @@ help:
     flags: "旗標"
     log: "紀錄"
     rollback: "還原"
+    isolate: "隔離"
   sec:
     read: "§b基本：查看這裡的保護規則"
     flags: "§b設定旗標（管理員）"
     log: "§b方塊與指令紀錄（管理員）"
     rollback: "§b還原方塊（管理員）"
+    isolate: "§b隔離玩家（管理員）"
   fly: "§e/protect fly [on|off] §7- §b在自己的領地開關飛行"
   menu: "§e/protect menu §7- §b開啟保護視窗（管理員輸入 /protect 也一樣）"
   reload: "§e/protect reload §7- §b重新讀取設定與語言"
@@ -60,6 +64,8 @@ help:
   logStats: "§e/protect log stats §7- §b查看紀錄筆數、最舊時間與檔案大小"
   rollback: "§e/protect rollback player <名稱> [時間] §7- §b預覽還原某人的方塊變更（預設 1d）；另有 here [半徑] [時間]、items here [半徑] [時間]、items player <名稱> [時間]（箱子物品）、confirm、cancel"
   enforce: "§8加上 enforce 表示強制：下層不能覆蓋。inherit 表示不設定，跟著上一層。"
+  isolate: "§e/protect isolate <玩家> [off] §7- §b隔離或解除；§e/protect isolate list §7- §b列出隔離中的玩家"
+  isolateNote: "§8隔離期間他的動作不生效，只有他自己看起來成功；離線或解除後結束。"
 flags:
   title: "§6=== §f§l保護旗標§r §6==="
   row: "§e${0} §7- ${1} §8| §b${2}"
@@ -89,6 +95,9 @@ feature:
   tripped: "§c已自動停用：${0}"
 log:
   commandTaken: "§b指令 §a/protect §b已由插件 §a${0} §b註冊，此次不註冊替代指令"
+  isolateOn: "§a${0} §b隔離了 §a${1}"
+  isolateOff: "§a${0} §b解除了 §a${1} §b的隔離"
+  isolationEnded: "§a${0} §b離線，隔離結束"
   commandFailed: "§c無法註冊指令 §a/protect§c，請檢查指令衝突"
   loadFailed: "§c保護插件未能載入，為避免以空資料覆蓋原資料已停用"
   purged: "§b方塊紀錄已清除 §a${0} §b筆過期或超量的舊紀錄"
@@ -140,6 +149,8 @@ log:
     ignite: "點火"
     explode: "爆炸"
     change: "變更"
+    fall: "掉落"
+    land: "落下"
 audit:
   row: "§7${0} §b${1} §8[${2}] §f${3}"
   kind:
@@ -220,3 +231,10 @@ fly:
   notOwner: "§c請站在您自己的領地裡。"
   locked: "§c管理員在這裡鎖定了飛行設定。"
   noPermission: "§e領地已開放，但您沒有飛行權限，仍無法飛行。"
+isolate:
+  "on": "§a[保護] 已隔離 §f${0}§a：之後的動作都不會生效，離線或解除為止。"
+  "off": "§a[保護] 已解除 §f${0} §a的隔離。"
+  already: "§e[保護] ${0} 已在隔離中。"
+  notIsolated: "§e[保護] ${0} 沒有被隔離。"
+  none: "§e[保護] 目前沒有隔離中的玩家。"
+  list: "§b[保護] 隔離中 ${0} 人：§f${1}"

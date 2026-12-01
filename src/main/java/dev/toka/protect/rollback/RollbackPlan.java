@@ -21,8 +21,8 @@ public final class RollbackPlan {
     /** What a change leaves behind: placed, poured and lit things stay; broken, scooped and blown-up things leave air. */
     static int[] after(LogStore.Row row) {
         return switch (row.action()) {
-            case PLACE, EMPTY, IGNITE, CHANGE -> new int[]{row.block(), row.meta()};
-            case BREAK, FILL, EXPLODE -> new int[]{BlockID.AIR, 0};
+            case PLACE, EMPTY, IGNITE, CHANGE, LAND -> new int[]{row.block(), row.meta()};
+            case BREAK, FILL, EXPLODE, FALL -> new int[]{BlockID.AIR, 0};
         };
     }
 
@@ -42,6 +42,8 @@ public final class RollbackPlan {
             if (first.prevBlock() == now[0] && first.prevMeta() == now[1] && first.prevNbt() == null) continue;
             entries.add(new Entry(first.world(), first.x(), first.y(), first.z(), first.prevBlock(), first.prevMeta(), first.prevNbt(), now[0], now[1]));
         }
+        // From the bottom up, so that whatever rests on another block comes back after it.
+        entries.sort(java.util.Comparator.comparingInt(Entry::y));
         return entries;
     }
 }

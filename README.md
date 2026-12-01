@@ -17,6 +17,7 @@
 | `/protect menu` | 保護視窗 | `tokaprotect.admin` |
 | `/protect set`、`/protect show` | 設定與查看各層旗標 | `tokaprotect.admin` |
 | `/protect log`、`/protect rollback` | 紀錄查詢與還原 | `tokaprotect.admin` |
+| `/protect isolate` | 隔離玩家：他的動作不生效，只有自己看得到 | `tokaprotect.admin` |
 
 ## 設定 config.yml
 
@@ -24,6 +25,7 @@
 - `features.*`：各功能可單獨關閉。
 - `player.*`：死亡保留物品與經驗、掉落物直接進背包。
 - `log.*`、`audit.*`、`rollback.*`：保留天數、筆數上限與還原限制。
+- `isolation.*`：隔離時是否也擋聊天與指令。
 
 ## 相依
 
