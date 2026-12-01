@@ -151,6 +151,13 @@ log:
     change: "變更"
     fall: "掉落"
     land: "落下"
+    entity_remove: "移除"
+    entity_add: "放置"
+    entity_change: "變更"
+  entity:
+    painting: "畫"
+    armorStand: "盔甲座"
+    vehicle: "船或礦車"
 audit:
   row: "§7${0} §b${1} §8[${2}] §f${3}"
   kind:

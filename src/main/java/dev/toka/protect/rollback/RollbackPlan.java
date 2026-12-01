@@ -23,6 +23,7 @@ public final class RollbackPlan {
         return switch (row.action()) {
             case PLACE, EMPTY, IGNITE, CHANGE, LAND -> new int[]{row.block(), row.meta()};
             case BREAK, FILL, EXPLODE, FALL -> new int[]{BlockID.AIR, 0};
+            case ENTITY_REMOVE, ENTITY_ADD, ENTITY_CHANGE -> throw new IllegalStateException("entity rows are planned separately");
         };
     }
 
@@ -30,6 +31,7 @@ public final class RollbackPlan {
         record Span(LogStore.Row first, LogStore.Row last) {}
         Map<String, Span> spans = new LinkedHashMap<>();
         for (LogStore.Row row : oldestFirst) {
+            if (row.action().entity()) continue;
             String key = row.world() + ':' + row.x() + ':' + row.y() + ':' + row.z();
             Span known = spans.get(key);
             spans.put(key, known == null ? new Span(row, row) : new Span(known.first(), row));

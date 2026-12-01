@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * left alone, and blocks come back with the tile data of the configured kinds (signs, heads, banners), not chest contents.
  */
 public final class Rollback implements AutoCloseable {
-    private record Pending(List<RollbackPlan.Entry> entries, List<ItemPlan.Entry> items, java.util.Set<String> spills, List<ItemPlan.Pickup> pickups, String title, long createdAt) {}
+    private record Pending(List<RollbackPlan.Entry> entries, List<EntityPlan.Entry> entities, List<ItemPlan.Entry> items, java.util.Set<String> spills, List<ItemPlan.Pickup> pickups, String title, long createdAt) {}
 
     /** What the item log says for a query: slots to refill, spots where containers broke, and pickups from those spills. */
     private record ItemPart(List<ItemPlan.Entry> entries, java.util.Set<String> spills, List<ItemPlan.Pickup> pickups) {
@@ -77,6 +77,7 @@ public final class Rollback implements AutoCloseable {
                 if (rows.size() > maxRows) { later(() -> send(by, "rollback.tooManyRows", Num.group(maxRows))); return; }
                 List<RollbackPlan.Entry> entries = RollbackPlan.build(rows);
                 if (entries.size() > maxBlocks) { later(() -> send(by, "rollback.tooManyBlocks", Num.group(entries.size()), Num.group(maxBlocks))); return; }
+                List<EntityPlan.Entry> entities = EntityPlan.build(rows);
                 // Container contents of the same area and window come back with the blocks; slots used since are left alone.
                 ItemPart part = ItemPart.NONE;
                 if (itemStore != null) {
@@ -87,8 +88,8 @@ public final class Rollback implements AutoCloseable {
                 }
                 ItemPart itemPart = part;
                 later(() -> {
-                    synchronized (pending) { pending.put(by.getName(), new Pending(entries, itemPart.entries(), itemPart.spills(), itemPart.pickups(), title, System.currentTimeMillis())); }
-                    int total = entries.size() + itemPart.entries().size();
+                    synchronized (pending) { pending.put(by.getName(), new Pending(entries, entities, itemPart.entries(), itemPart.spills(), itemPart.pickups(), title, System.currentTimeMillis())); }
+                    int total = entries.size() + entities.size() + itemPart.entries().size();
                     if (total == 0) send(by, "rollback.nothing", title);
                     else if (ready != null) ready.accept(total);
                     else send(by, "rollback.preview", title, Num.group(total), Num.group(rows.size()), confirmMillis / 1000);
@@ -119,7 +120,7 @@ public final class Rollback implements AutoCloseable {
                 List<ItemPlan.Entry> entries = part.entries();
                 if (entries.size() > maxBlocks) { later(() -> send(by, "rollback.tooManyBlocks", Num.group(entries.size()), Num.group(maxBlocks))); return; }
                 later(() -> {
-                    synchronized (pending) { pending.put(by.getName(), new Pending(List.of(), entries, part.spills(), part.pickups(), title, System.currentTimeMillis())); }
+                    synchronized (pending) { pending.put(by.getName(), new Pending(List.of(), List.of(), entries, part.spills(), part.pickups(), title, System.currentTimeMillis())); }
                     if (entries.isEmpty()) send(by, "rollback.nothing", title);
                     else if (ready != null) ready.accept(entries.size());
                     else send(by, "rollback.previewItems", title, Num.group(entries.size()), Num.group(rows.size()), confirmMillis / 1000);
@@ -164,8 +165,8 @@ public final class Rollback implements AutoCloseable {
         synchronized (pending) { plan = pending.remove(by.getName()); }
         if (plan == null || System.currentTimeMillis() - plan.createdAt() > confirmMillis) { send(by, "rollback.noPlan"); return; }
         if (!running.compareAndSet(false, true)) { send(by, "rollback.running"); return; }
-        send(by, "rollback.started", Num.group(plan.entries().size() + plan.items().size()));
-        plugin.info("log.rollbackStarted", by.getName(), plan.title(), plan.entries().size() + plan.items().size());
+        send(by, "rollback.started", Num.group(plan.entries().size() + plan.entities().size() + plan.items().size()));
+        plugin.info("log.rollbackStarted", by.getName(), plan.title(), plan.entries().size() + plan.entities().size() + plan.items().size());
         plugin.getServer().getScheduler().scheduleRepeatingTask(plugin, new Task() {
             private int at;
             private int restored;
@@ -181,6 +182,9 @@ public final class Rollback implements AutoCloseable {
                         if (ok) restored++; else skipped++;
                     }
                     if (at < entries.size() + items.size()) return;
+                    // Entities last, when the blocks they hang on or stand on are back; then liquids settle.
+                    for (EntityPlan.Entry entry : plan.entities()) if (applyEntity(entry)) restored++; else skipped++;
+                    settleLiquids(entries);
                 } catch (RuntimeException | LinkageError failure) {
                     plugin.warn("log.rollbackInterrupted", failure);
                 }
@@ -198,7 +202,9 @@ public final class Rollback implements AutoCloseable {
         if (level == null) return false;
         Vector3 at = new Vector3(entry.x(), entry.y(), entry.z());
         var now = level.getBlock(at);
-        if (now.getId() != entry.expectedId() || now.getDamage() != entry.expectedMeta()) return false;
+        // Water, lava and fire move and die on their own, so for them any of the same, or nothing, still counts.
+        boolean passing = passing(entry.expectedId()) && (now.getId() == cn.nukkit.block.BlockID.AIR || passing(now.getId()));
+        if (!passing && (now.getId() != entry.expectedId() || now.getDamage() != entry.expectedMeta())) return false;
         // No block updates: restored sand and gravel must not start falling while the rest is still being put back.
         level.setBlock(at, Block.get(entry.restoreId(), entry.restoreMeta()), false, false);
         level.addLightUpdate(entry.x(), entry.y(), entry.z());
@@ -210,6 +216,50 @@ public final class Rollback implements AutoCloseable {
         return true;
     }
 
+
+    private static boolean passing(int id) {
+        return id == cn.nukkit.block.BlockID.WATER || id == cn.nukkit.block.BlockID.STILL_WATER || id == cn.nukkit.block.BlockID.LAVA
+                || id == cn.nukkit.block.BlockID.STILL_LAVA || id == cn.nukkit.block.BlockID.FIRE;
+    }
+
+    /**
+     * The blocks went back without updates, so a liquid beside a removed source would stand there for good. Only liquids
+     * are woken: they flow or dry up again, while sand and gravel stay put.
+     */
+    private void settleLiquids(List<RollbackPlan.Entry> entries) {
+        int[][] around = {{0, 0, 0}, {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (RollbackPlan.Entry entry : entries) {
+            Level level = plugin.getServer().getLevelByName(entry.world());
+            if (level == null) continue;
+            for (int[] d : around) {
+                Block block = level.getBlock(entry.x() + d[0], entry.y() + d[1], entry.z() + d[2]);
+                if (block instanceof cn.nukkit.block.BlockLiquid) level.scheduleUpdate(block, block.tickRate());
+            }
+        }
+    }
+
+    /** Brings a saved entity back in place of whatever of its kind is at the spot, or removes the one put there. */
+    private boolean applyEntity(EntityPlan.Entry entry) {
+        Level level = plugin.getServer().getLevelByName(entry.world());
+        if (level == null) return false;
+        try {
+            var chunk = level.getChunk(entry.x() >> 4, entry.z() >> 4, true);
+            boolean found = false;
+            for (var entity : new java.util.ArrayList<>(chunk.getEntities().values())) {
+                if (entity.closed || entity.getNetworkId() != entry.type() || entity.getFloorX() != entry.x() || entity.getFloorY() != entry.y() || entity.getFloorZ() != entry.z()) continue;
+                entity.close();
+                found = true;
+            }
+            if (entry.restore() == null) return found;
+            var tag = cn.nukkit.nbt.NBTIO.read(entry.restore(), java.nio.ByteOrder.LITTLE_ENDIAN);
+            var entity = cn.nukkit.entity.Entity.createEntity(entry.type(), chunk, tag);
+            if (entity == null) return false;
+            entity.spawnToAll();
+            return true;
+        } catch (java.io.IOException | RuntimeException unreadable) {
+            return false;
+        }
+    }
 
     /** True when the slot got its old stack back; false when the container is gone, is not one, or the slot was used since the log. */
     private boolean applyItem(ItemPlan.Entry entry, java.util.Set<String> spills, List<TakeBack> takeBacks) {
@@ -276,8 +326,7 @@ public final class Rollback implements AutoCloseable {
     /** A container block that came back from a block rollback has no tile yet; make an empty one so the items have a place to go. */
     private static cn.nukkit.blockentity.BlockEntity rebuiltContainer(Level level, Vector3 at) {
         int id = level.getBlockIdAt(at.getFloorX(), at.getFloorY(), at.getFloorZ());
-        String type = id == cn.nukkit.block.BlockID.CHEST || id == cn.nukkit.block.BlockID.TRAPPED_CHEST ? cn.nukkit.blockentity.BlockEntity.CHEST
-                : id == cn.nukkit.block.BlockID.BARREL ? cn.nukkit.blockentity.BlockEntity.BARREL : null;
+        String type = dev.toka.protect.log.Containers.tileType(id);
         if (type == null) return null;
         var chunk = level.getChunk(at.getFloorX() >> 4, at.getFloorZ() >> 4, true);
         return cn.nukkit.blockentity.BlockEntity.createBlockEntity(type, chunk, cn.nukkit.blockentity.BlockEntity.getDefaultCompound(at, type));

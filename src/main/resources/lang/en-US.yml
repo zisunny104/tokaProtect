@@ -151,6 +151,13 @@ log:
     change: "changed"
     fall: "fell"
     land: "landed"
+    entity_remove: "removed"
+    entity_add: "placed"
+    entity_change: "altered"
+  entity:
+    painting: "painting"
+    armorStand: "armor stand"
+    vehicle: "boat or minecart"
 audit:
   row: "§7${0} §b${1} §8[${2}] §f${3}"
   kind:

@@ -63,6 +63,7 @@ public final class Main extends PluginBase implements Listener {
     private Inspector inspector;
     private dev.toka.protect.listener.FlightListener flight;
     private dev.toka.protect.rollback.Rollback rollback;
+    private dev.toka.protect.listener.GriefListener grief;
     /** Kept apart from wire(), so a reload does not free anyone. */
     private dev.toka.protect.listener.Isolation isolation;
     private ProtectWindow windows;
@@ -136,6 +137,8 @@ public final class Main extends PluginBase implements Listener {
     /** Stops what {@link #wire()} started: listeners, writers, query threads and the log databases. */
     private void unwire() {
         listeners.forEach(HandlerList::unregisterAll);
+        if (grief != null) grief.stop();
+        grief = null;
         listeners.clear();
         if (flight != null) flight.release();
         flight = null;
@@ -231,9 +234,15 @@ public final class Main extends PluginBase implements Listener {
             rollback = new dev.toka.protect.rollback.Rollback(this, logStore, itemStore, config.getInt("rollback.max-rows", 200_000), config.getInt("rollback.max-blocks", 100_000),
                     config.getInt("rollback.blocks-per-tick", 200), config.getInt("rollback.confirm-seconds", 60) * 1000L);
             inspector = new Inspector(logView, null);
-            listen(new LogListener(this, rules, logWriter, breaker, config.getInt("log.explosion-block-limit", 2000),
-                    new dev.toka.protect.log.TileNbt(new java.util.HashSet<>(config.getStringList("log.tile-data")), config.getInt("log.tile-data-max-bytes", 2048)),
-                    itemWriter, config.getInt("items.max-item-bytes", 8192)));
+            java.util.Set<String> tileKinds = new java.util.HashSet<>(config.getStringList("log.tile-data"));
+            // Item frames are always kept, so what hung in them can come back.
+            tileKinds.add("ItemFrame");
+            tileKinds.add("GlowItemFrame");
+            var tiles = new dev.toka.protect.log.TileNbt(tileKinds, config.getInt("log.tile-data-max-bytes", 2048));
+            var blockLog = new LogListener(this, rules, logWriter, breaker, config.getInt("log.explosion-block-limit", 2000), tiles, itemWriter, config.getInt("items.max-item-bytes", 8192));
+            listen(blockLog);
+            grief = new dev.toka.protect.listener.GriefListener(this, blockLog, logWriter, tiles);
+            listen(grief);
             listen(inspector);
             info("log.recordReady", config.getInt("log.retention-days", 90), dev.toka.protect.log.Num.group(maxRows));
         } catch (Exception | LinkageError failure) {

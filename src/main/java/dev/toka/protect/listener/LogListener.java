@@ -55,7 +55,11 @@ public final class LogListener implements Listener {
     private final dev.toka.protect.log.Spills spills = new dev.toka.protect.log.Spills(120_000L);
 
     /** Who last disturbed a spot, so blocks that fall afterwards are logged under the same name. */
-    private final Falls falls = new Falls(60_000L, 50_000);
+    final Falls falls = new Falls(60_000L, 50_000);
+    /** Everything beyond plain placing and breaking; set by Main right after construction. */
+    private GriefListener grief;
+
+    void attach(GriefListener listener) { this.grief = listener; }
 
     public LogListener(Main plugin, Rules rules, LogWriter<LogRecord> writer, Breaker breaker, int explosionLimit, TileNbt tiles, LogWriter<ItemRecord> items, int itemBytes) {
         this.plugin = plugin;
@@ -68,7 +72,7 @@ public final class LogListener implements Listener {
         this.itemBytes = itemBytes;
     }
 
-    private boolean recording(Position at) {
+    boolean recording(Position at) {
         if (!breaker.working(Feature.RECORD) || at.getLevel() == null) return false;
         try {
             return rules.allowed(Flag.RECORD, at.getLevel().getFolderName(), at.getFloorX(), at.getFloorY(), at.getFloorZ());
@@ -78,7 +82,7 @@ public final class LogListener implements Listener {
         }
     }
 
-    private void failed(Throwable error) {
+    void failed(Throwable error) {
         if (breaker.failed(Feature.RECORD, error)) plugin.error("log.recordErrorTripped", error);
         else plugin.warn("log.recordError", error);
     }
@@ -144,6 +148,7 @@ public final class LogListener implements Listener {
         Block block = event.getBlock();
         if (!recording(block)) return;
         disturbed(event.getPlayer(), block);
+        if (grief != null) grief.placed(event.getPlayer(), block);
         write(event.getPlayer(), Action.PLACE, block, block.getId(), block.getDamage(), event.getBlockReplace().getId(), event.getBlockReplace().getDamage(), false);
     }
 
@@ -152,12 +157,13 @@ public final class LogListener implements Listener {
         Block block = event.getBlock();
         if (!recording(block)) return;
         disturbed(event.getPlayer(), block);
+        if (grief != null) grief.broken(event.getPlayer(), block);
         write(event.getPlayer(), Action.BREAK, block, block.getId(), block.getDamage(), block.getId(), block.getDamage(), true);
         spill(event.getPlayer().getUniqueId(), event.getPlayer().getName(), block);
     }
 
     private static boolean container(int id) {
-        return id == BlockID.CHEST || id == BlockID.TRAPPED_CHEST || id == BlockID.BARREL;
+        return dev.toka.protect.log.Containers.tileType(id) != null;
     }
 
     /**
@@ -245,6 +251,7 @@ public final class LogListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEmpty(PlayerBucketEmptyEvent event) {
         Block target = event.getBlockClicked().getSide(event.getBlockFace());
+        if (grief != null) grief.poured(event.getPlayer(), target);
         if (recording(target)) write(event.getPlayer(), Action.EMPTY, target, ItemBucket.getBlockByDamage(event.getBucket().getDamage()), 0, target.getId(), target.getDamage(), false);
     }
 
@@ -260,6 +267,7 @@ public final class LogListener implements Listener {
     public void onIgnite(BlockIgniteEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         Block block = event.getBlock();
+        if (grief != null) grief.lit(player, block);
         if (recording(block)) write(player, Action.IGNITE, block, BlockID.FIRE, 0, block.getId(), block.getDamage(), false);
     }
 
@@ -294,13 +302,18 @@ public final class LogListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
         Entity source = event.getEntity();
-        Player player = source instanceof EntityPrimedTNT tnt && tnt.getSource() instanceof Player p ? p : null;
+        // TNT set off by TNT still belongs to whoever lit the first one.
+        Entity origin = source;
+        for (int depth = 0; depth < 64 && origin instanceof EntityPrimedTNT tnt && tnt.getSource() != null; depth++) origin = tnt.getSource();
+        Player player = origin instanceof Player p ? p : grief != null ? grief.crystalBreaker(source) : null;
         explosion(event.getPosition(), event.getBlockList(), player, cause(source));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {
-        explosion(event.getPosition(), event.getBlockList(), null, "block");
+        var found = falls.near(event.getBlock().getLevel().getFolderName(), event.getBlock().getFloorX(), event.getBlock().getFloorY(), event.getBlock().getFloorZ(), System.currentTimeMillis());
+        Player player = found == null || found.who().actor() == null ? null : plugin.getServer().getPlayer(found.who().actor()).orElse(null);
+        explosion(event.getPosition(), event.getBlockList(), player, "block");
     }
 
     /** A short readable cause from the entity's class, for example "primedtnt" or "creeper". */

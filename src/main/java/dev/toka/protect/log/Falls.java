@@ -40,6 +40,20 @@ public final class Falls {
         spots.put(new Spot(world, x, y, z), new Mark(who, now));
     }
 
+    /** A mark found next to a spot: who, and when they disturbed it. */
+    public record Found(Who who, long time) {}
+
+    public boolean isEmpty() { return spots.isEmpty(); }
+
+    /** The mark at the spot or beside it that is still fresh, or null. Changes nothing. */
+    public Found near(String world, int x, int y, int z, long now) {
+        for (int[] d : AROUND) {
+            Mark mark = spots.get(new Spot(world, x + d[0], y + d[1], z + d[2]));
+            if (mark != null && now - mark.time() <= window) return new Found(mark.who(), mark.time());
+        }
+        return null;
+    }
+
     /** Whose fall this is, or null when nobody disturbed the spot or a neighbour lately. */
     public Who falling(String world, int x, int y, int z, long now) {
         for (int[] d : AROUND) {

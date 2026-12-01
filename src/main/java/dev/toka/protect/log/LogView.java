@@ -63,7 +63,7 @@ public final class LogView implements AutoCloseable {
     public String format(CommandSender to, LogFormat.Line line) {
         LogStore.Row row = line.newest();
         String who = row.actor() != null ? row.actorName() : plugin.text(to, "log.cause", row.cause());
-        return plugin.text(to, "log.row", new SimpleDateFormat("MM-dd HH:mm").format(new Date(row.time())), who, plugin.text(to, row.action().langKey()), blockName(row.block(), row.meta()),
+        return plugin.text(to, "log.row", new SimpleDateFormat("MM-dd HH:mm").format(new Date(row.time())), who, plugin.text(to, row.action().langKey()), name(to, row),
                 row.world() + " " + row.x() + "," + row.y() + "," + row.z(), line.count() > 1 ? plugin.text(to, "log.times", line.count()) : "");
     }
 
@@ -80,9 +80,16 @@ public final class LogView implements AutoCloseable {
         for (LogFormat.Line line : lines.subList((shown - 1) * PAGE, Math.min(lines.size(), shown * PAGE))) {
             LogStore.Row row = line.newest();
             String who = row.actor() != null ? row.actorName() : plugin.text(to, "log.cause", row.cause());
-            send(to, "log.row", when.format(new Date(row.time())), who, plugin.text(to, row.action().langKey()), blockName(row.block(), row.meta()),
+            send(to, "log.row", when.format(new Date(row.time())), who, plugin.text(to, row.action().langKey()), name(to, row),
                     row.world() + " " + row.x() + "," + row.y() + "," + row.z(), line.count() > 1 ? plugin.text(to, "log.times", line.count()) : "");
         }
+    }
+
+    private String name(CommandSender to, LogStore.Row row) {
+        if (!row.action().entity()) return blockName(row.block(), row.meta());
+        String kind = row.block() == cn.nukkit.entity.item.EntityPainting.NETWORK_ID ? "painting"
+                : row.block() == cn.nukkit.entity.item.EntityArmorStand.NETWORK_ID ? "armorStand" : "vehicle";
+        return plugin.text(to, "log.entity." + kind);
     }
 
     /** The core's own name for the block; the numbers if the core does not know it. */
