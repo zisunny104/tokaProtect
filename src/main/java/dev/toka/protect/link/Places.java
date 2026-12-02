@@ -17,6 +17,7 @@ public final class Places implements Rules.Places {
     private volatile Method regionAt;
     private volatile Method regionByName;
     private volatile Method claimsAt;
+    private volatile Method claimRows;
     private volatile Method ownsClaim;
 
     public Places(Server server) {
@@ -31,6 +32,7 @@ public final class Places implements Rules.Places {
         regionAt = method(regions, "regionIdAt", String.class, int.class, int.class, int.class);
         regionByName = method(regions, "regionIdByName", String.class);
         claimsAt = method(land, "claimsAtJson", String.class, int.class, int.class, int.class);
+        claimRows = method(land, "claimRowsAt", String.class, int.class, int.class, int.class);
         ownsClaim = method(land, "ownsClaim", java.util.UUID.class, String.class);
     }
 
@@ -76,7 +78,17 @@ public final class Places implements Rules.Places {
     @Override public List<Rules.Claim> claimsAt(String world, int x, int y, int z) {
         Method lookup = claimsAt;
         if (lookup == null) return null;
+        Method rowsLookup = claimRows;
         try {
+            if (rowsLookup != null) {
+                // newer tokaLand: plain rows, no JSON written and read again on every block event
+                String[][] rows = (String[][]) rowsLookup.invoke(null, world, x, y, z);
+                if (rows == null) return null;
+                if (rows.length == 0) return List.of();
+                List<Rules.Claim> claims = new ArrayList<>(rows.length);
+                for (String[] row : rows) claims.add(new Rules.Claim(row[0], row[1], row[2]));
+                return claims;
+            }
             String json = (String) lookup.invoke(null, world, x, y, z);
             if (json == null) return null;
             if (json.equals("[]")) return List.of();
