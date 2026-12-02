@@ -71,7 +71,16 @@ public final class Main extends PluginBase implements Listener {
     private final List<Listener> listeners = new java.util.ArrayList<>();
     private final Map<String, Messages> languages = new HashMap<>();
 
+    private StatusFile statusFile;
+
+    private java.util.Map<String, Object> statusFields() {
+        var m = new java.util.LinkedHashMap<String, Object>();
+        m.put("online", getServer().getOnlinePlayers().size());
+        return m;
+    }
+
     @Override public void onEnable() {
+        statusFile = StatusFile.start(this, this::statusFields);
         instance = this;
         saveDefaultConfig();
         try {
