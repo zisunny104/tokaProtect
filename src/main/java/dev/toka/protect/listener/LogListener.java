@@ -56,6 +56,8 @@ public final class LogListener implements Listener {
 
     /** Who last disturbed a spot, so blocks that fall afterwards are logged under the same name. */
     final Falls falls = new Falls(60_000L, 50_000);
+    /** Spots where liquids keep making blocks (stone generators), so they are written only once. */
+    final dev.toka.protect.log.Generators generators = new dev.toka.protect.log.Generators(3_600_000L, 10_000);
     /** Everything beyond plain placing and breaking; set by Main right after construction. */
     private GriefListener grief;
 
@@ -148,6 +150,7 @@ public final class LogListener implements Listener {
         Block block = event.getBlock();
         if (!recording(block)) return;
         disturbed(event.getPlayer(), block);
+        generators.forget(block.getLevel().getFolderName(), block.getFloorX(), block.getFloorY(), block.getFloorZ());
         if (grief != null) grief.placed(event.getPlayer(), block);
         write(event.getPlayer(), Action.PLACE, block, block.getId(), block.getDamage(), event.getBlockReplace().getId(), event.getBlockReplace().getDamage(), false);
     }
@@ -158,6 +161,7 @@ public final class LogListener implements Listener {
         if (!recording(block)) return;
         disturbed(event.getPlayer(), block);
         if (grief != null) grief.broken(event.getPlayer(), block);
+        if (generators.mined(block.getLevel().getFolderName(), block.getFloorX(), block.getFloorY(), block.getFloorZ(), block.getId(), System.currentTimeMillis())) return;
         write(event.getPlayer(), Action.BREAK, block, block.getId(), block.getDamage(), block.getId(), block.getDamage(), true);
         spill(event.getPlayer().getUniqueId(), event.getPlayer().getName(), block);
     }
@@ -251,6 +255,7 @@ public final class LogListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEmpty(PlayerBucketEmptyEvent event) {
         Block target = event.getBlockClicked().getSide(event.getBlockFace());
+        generators.forget(target.getLevel().getFolderName(), target.getFloorX(), target.getFloorY(), target.getFloorZ());
         if (grief != null) grief.poured(event.getPlayer(), target);
         if (recording(target)) write(event.getPlayer(), Action.EMPTY, target, ItemBucket.getBlockByDamage(event.getBucket().getDamage()), 0, target.getId(), target.getDamage(), false);
     }

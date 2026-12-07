@@ -18,8 +18,11 @@ public final class HelpPages {
     private final String command;
     private final List<Section> sections;
     private final Text text;
+    /** Whether the sender may use a section that names a permission. */
+    private final java.util.function.BiPredicate<CommandSender, String> allowed;
 
-    public HelpPages(String command, List<Section> sections, Text text) {
+    public HelpPages(String command, List<Section> sections, Text text, java.util.function.BiPredicate<CommandSender, String> allowed) {
+        this.allowed = allowed;
         this.command = command;
         this.sections = List.copyOf(sections);
         this.text = text;
@@ -29,7 +32,7 @@ public final class HelpPages {
     private List<List<String>> pages(CommandSender sender) {
         List<List<String>> pages = new ArrayList<>();
         for (Section section : sections) {
-            if (section.permission() != null && !sender.hasPermission(section.permission())) continue;
+            if (section.permission() != null && !allowed.test(sender, section.permission())) continue;
             for (int from = 0; from < section.keys().size(); from += PER_PAGE) {
                 List<String> page = new ArrayList<>();
                 page.add(text.of(sender, "help.sec." + section.id()));

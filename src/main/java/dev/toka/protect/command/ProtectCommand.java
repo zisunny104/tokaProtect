@@ -29,7 +29,7 @@ public final class ProtectCommand extends Command {
         super("protect", "全服保護", "/protect help");
         setAliases(new String[]{"ptc"});
         this.plugin = plugin;
-        help = new HelpPages("protect", SECTIONS, plugin::text);
+        help = new HelpPages("protect", SECTIONS, plugin::text, (sender, permission) -> plugin.isAdmin(sender));
         setPermission("tokaprotect.use;tokaprotect.admin");
         refreshNames();
     }
@@ -46,6 +46,9 @@ public final class ProtectCommand extends Command {
         // Built aside and swapped in whole: the network thread encodes the command list at any moment, and a half-built map would leave enum references dangling.
         var rebuiltParams = new java.util.HashMap<String, cn.nukkit.command.data.CommandParameter[]>();
         rebuiltParams.put("read", new CommandParameter[]{word("action", false, "TokaProtectRead", "flags", "info", "status", "menu", "reload")});
+        rebuiltParams.put("menuWorld", new CommandParameter[]{word("action", false, "TokaProtectMenu", "menu"), word("layer", false, "TokaProtectLayerWorld", "world"), world});
+        rebuiltParams.put("menuRegion", new CommandParameter[]{word("action", false, "TokaProtectMenu", "menu"), word("layer", false, "TokaProtectLayerRegion", "region"),
+                CommandParameter.newType("target", CommandParamType.STRING)});
         rebuiltParams.put("fly", new CommandParameter[]{word("action", false, "TokaProtectFly", "fly"), word("value", true, "TokaProtectFlyValue", "on", "off")});
         rebuiltParams.put("help", new CommandParameter[]{word("action", false, "TokaProtectHelp", "help"), CommandParameter.newType("page", true, CommandParamType.INT)});
         rebuiltParams.put("logHere", new CommandParameter[]{word("action", false, "TokaProtectLog", "log"), word("what", false, "TokaProtectLogHere", "here"),
@@ -118,7 +121,7 @@ public final class ProtectCommand extends Command {
     }
 
     private static final Set<String> CODES = Set.of("USAGE", "LOG_OFF", "AUDIT_OFF", "PLAYER_ONLY", "RADIUS", "ROLLBACK_RUNNING", "REGION_UNKNOWN", "WORLD_UNKNOWN",
-            "UNKNOWN_FLAG", "UNKNOWN_FEATURE", "LOG_PLAYER_UNKNOWN", "ITEMS_OFF",
+            "UNKNOWN_FLAG", "UNKNOWN_FEATURE", "LOG_PLAYER_UNKNOWN", "ITEMS_OFF", "TIME_FORMAT",
             "PLAYER_OFFLINE", "ISOLATE_ADMIN");
 
     /** The reason in words: known codes and number or id mistakes get a sentence, anything else is shown as it is. */
@@ -338,7 +341,7 @@ public final class ProtectCommand extends Command {
         var flags = plugin.rules().table().all().getOrDefault(layer, Map.of());
         send(sender, "show.title", shorten(layer), flags.size());
         flags.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e ->
-                send(sender, "show.row", e.getKey().id(), e.getValue().value().name().toLowerCase(Locale.ROOT), e.getValue().enforced() ? plugin.text(sender, "show.enforced") : ""));
+                send(sender, "show.row", e.getKey().id(), plugin.text(sender, "log.value." + e.getValue().value().name().toLowerCase(Locale.ROOT)), e.getValue().enforced() ? plugin.text(sender, "show.enforced") : ""));
     }
 
     private void set(CommandSender sender, String[] args) throws IOException {

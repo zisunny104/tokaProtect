@@ -21,6 +21,7 @@ import dev.toka.protect.log.Action;
 import dev.toka.protect.log.Falls;
 import dev.toka.protect.log.LogRecord;
 import dev.toka.protect.log.LogWriter;
+import dev.toka.protect.log.States;
 import dev.toka.protect.log.TileNbt;
 import java.nio.ByteOrder;
 import java.util.*;
@@ -91,7 +92,7 @@ public final class GriefListener implements Listener {
                 if (at.level().getChunk(at.x() >> 4, at.z() >> 4, false) == null) continue;
                 Block now = at.level().getBlock(at.x(), at.y(), at.z());
                 // A change of state alone (a door opening, wire powering up, a crop growing) is not damage.
-                if (now.getId() == was.id() || passing(was.id()) && passing(now.getId())) continue;
+                if (now.getId() == was.id() || States.switched(was.id(), now.getId()) || passing(was.id()) && passing(now.getId())) continue;
                 writer.offer(new LogRecord(was.time(), was.who().actor(), was.who().name(), was.who().cause(),
                         now.getId() == BlockID.AIR ? Action.BREAK : Action.CHANGE, at.level().getFolderName(), at.x(), at.y(), at.z(),
                         now.getId() == BlockID.AIR ? was.id() : now.getId(), now.getId() == BlockID.AIR ? was.meta() : now.getDamage(),
@@ -172,10 +173,11 @@ public final class GriefListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHarden(BlockFromToEvent event) {
         Block block = event.getFrom();
-        if (liquids.isEmpty() || !(block instanceof BlockLiquid) || event.getTo() instanceof BlockLiquid || passing(event.getTo().getId())) return;
+        if (!(block instanceof BlockLiquid) || event.getTo() instanceof BlockLiquid || passing(event.getTo().getId())) return;
         long now = System.currentTimeMillis();
         var found = liquids.near(world(block), block.getFloorX(), block.getFloorY(), block.getFloorZ(), now);
-        if (found == null || !log.recording(block)) return;
+        boolean attributed = found != null && log.recording(block);
+        if (!log.generators.formed(world(block), block.getFloorX(), block.getFloorY(), block.getFloorZ(), event.getTo().getId(), attributed, now)) return;
         writer.offer(new LogRecord(now, found.who().actor(), found.who().name(), found.who().cause(), Action.CHANGE, world(block),
                 block.getFloorX(), block.getFloorY(), block.getFloorZ(), event.getTo().getId(), event.getTo().getDamage(), BlockID.AIR, 0));
     }

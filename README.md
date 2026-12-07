@@ -1,37 +1,151 @@
 # tokaProtect
 
-保護規則與紀錄插件：以旗標設定世界、區域、領地的規則，並記錄方塊變更供查詢與還原。
+Nukkit 的保護與紀錄插件：用旗標設定各世界、區域、領地的規則，記錄方塊與指令，發生破壞時可查詢與還原。
 
-## 主要功能
+[English](#english)
 
-- **分層旗標**：世界、區域、領地各可設 `allow`、`deny`、`inherit`，越小的層級優先；加 `enforce` 後下層不能覆蓋。`/protect flags` 列出所有旗標。
-- **飛行**：誰能飛由權限 `tokaprotect.fly` 決定（預設沒有人），哪裡能飛由 `fly` 旗標決定。領地擁有者站在自己領地內用 `/protect fly [on|off]` 切換；管理員鎖定時不能改。
-- **紀錄與還原**：方塊變更、指令與告示牌文字的紀錄；方塊與物品可預覽後還原。
+## 安裝
 
-## 指令
+1. 把插件 jar 放進伺服器的 `plugins` 資料夾，重新啟動伺服器。
+2. 需要區域層或領地層時，另外安裝 tokaRegions、tokaLand。
+3. 依需要修改 `plugins/tokaProtect/config.yml`，再執行 `/protect reload`。
 
-| 指令 | 說明 | 權限 |
+## 開始使用
+
+指令是 `/protect`，縮寫 `/ptc`。管理員直接輸入會開啟保護視窗；其他玩家看到說明。完整用法輸入 `/protect help`。
+
+### 玩家
+
+| 指令 | 用途 |
+| --- | --- |
+| `/protect info` | 查看腳下的規則，以及由哪一層決定 |
+| `/protect flags` | 列出所有旗標與預設值 |
+| `/protect fly [on\|off]` | 在自己的領地開關飛行 |
+
+### 管理員
+
+| 指令 | 用途 |
+| --- | --- |
+| `/protect menu` | 開啟保護視窗：旗標、紀錄、還原、說明 |
+| `/protect set <world\|region\|claim> <目標> <旗標> <allow\|deny\|inherit> [enforce]` | 設定旗標 |
+| `/protect show <world\|region\|claim> <目標>` | 查看某一層的設定 |
+| `/protect status`、`/protect reload` | 查看運作狀態、重新讀取設定與語言 |
+| `/protect reset <功能>` | 重新啟用因連續出錯而停用的功能 |
+| `/protect log check` | 查詢模式：點方塊看它的歷史 |
+| `/protect log here [半徑] [時間]` | 附近的方塊變更 |
+| `/protect log player <玩家> [時間]` | 某位玩家的方塊變更 |
+| `/protect log commands [玩家\|*] [時間]` | 指令與告示牌文字 |
+| `/protect log stats` | 紀錄筆數與檔案大小 |
+| `/protect rollback here [半徑] [時間]` | 預覽還原附近的變更 |
+| `/protect rollback player <玩家> [時間]` | 預覽還原某人的變更 |
+| `/protect rollback items <here [半徑]\|player <玩家>> [時間]` | 只還原容器物品 |
+| `/protect rollback <confirm\|cancel>` | 執行或取消預覽 |
+| `/protect isolate <玩家> [off]`、`/protect isolate list` | 隔離玩家：其操作不生效，僅本人畫面顯示成功 |
+
+時間寫法如 `30m`、`2h`、`7d`。
+
+## 常見操作
+
+**設定規則**：世界、區域、領地各可設 `allow`、`deny`、`inherit`，範圍越小越優先。加上 `enforce` 後，下層不能覆蓋。
+
+**開放飛行**：給玩家 `tokaprotect.fly` 權限（誰能飛），並在該處允許 `fly` 旗標（哪裡能飛）。
+
+**處理破壞**：用 `/protect log check` 找出是誰，再用 `/protect rollback player` 預覽，確認後執行。預覽之後又被改過的位置會略過。
+
+## 權限
+
+| 權限 | 內容 | 預設 |
 | --- | --- | --- |
-| `/protect info`、`/protect flags` | 查看這裡的規則 | `tokaprotect.use` |
-| `/protect fly [on\|off]` | 在自己的領地開關飛行 | `tokaprotect.use` |
-| `/protect menu` | 保護視窗 | `tokaprotect.admin` |
-| `/protect set`、`/protect show` | 設定與查看各層旗標 | `tokaprotect.admin` |
-| `/protect log`、`/protect rollback` | 紀錄查詢與還原 | `tokaprotect.admin` |
-| `/protect isolate` | 隔離玩家：他的動作不生效，只有自己看得到 | `tokaprotect.admin` |
+| `tokaprotect.use` | 查看規則、開關自己領地的飛行 | 所有人 |
+| `tokaprotect.admin` | 管理旗標、紀錄、還原、隔離 | OP |
+| `tokaprotect.fly` | 在允許處飛行 | 無 |
+| `tokaprotect.fly.bypass` | 不受飛行檢查 | OP |
 
-## 設定 config.yml
-
-- `mode`：`standby`、`minimal`、`full`。
-- `features.*`：各功能可單獨關閉。
-- `player.*`：死亡保留物品與經驗、掉落物直接進背包。
-- `log.*`、`audit.*`、`rollback.*`：保留天數、筆數上限與還原限制。
-- `isolation.*`：隔離時是否也擋聊天與指令。
+OP 與 `toka.identity.admin` 也視為管理員。
 
 ## 紀錄範圍
 
-放置、破壞、水桶、點火、爆炸之外，也記錄玩家引發的掉落、附著物脫落、門與床的另一半、液體沖毀、火燒、活塞、展示框取物、畫、盔甲座、船與礦車。
-不記錄生物死亡；界伏盒內容、講台與唱片機內容、遠處紅石開關觸發的活塞不會還原。畫、盔甲座與展示框還原時，先前掉出的物品不會收回。
+- **會記錄**：放置、破壞、水桶、點火、爆炸，以及玩家引發的掉落、脫落、液體沖毀、火燒、活塞、展示框取物、畫、盔甲座、船與礦車；容器物品的存取。
+- **省略**：刷石機這類液體反覆生成的方塊，同一格只記第一次生成；紅石元件與熔爐的亮滅切換。
+- **不記錄**：生物死亡。
+- **無法還原**：界伏盒、講台、唱片機的內容；遠處紅石開關觸發的活塞；畫、盔甲座、展示框先前掉出的物品不會收回。
 
-## 相依
+## 設定
 
-tokaRegions、tokaLand 為選用（區域層與領地層）。建置：`build.ps1`。
+`config.yml` 內每一項都有註解，主要分為：運作模式 `mode`、各功能開關 `features`、玩家規則 `player`、紀錄保留 `log`／`items`／`audit`、還原上限 `rollback`、隔離 `isolation`。
+
+## 依賴
+
+### 必要
+
+| 項目 | 用途 |
+| --- | --- |
+| Nukkit | 伺服器核心 |
+
+### 選用
+
+| 項目 | 用途 |
+| --- | --- |
+| tokaDiscordLink | 訊息送到 Discord |
+| tokaLand | 領地層旗標、領地飛行 |
+| tokaRegions | 區域層旗標 |
+
+jar 內已包含，不需另外安裝：tokaStorage、tokaI18n（GPL-3.0）、Gson、SnakeYAML、SQLite JDBC（Apache-2.0）、SLF4J（MIT）。
+
+## 建置
+
+需要 Maven 與 `pom.xml` 指定的 Java 版本。先把 Nukkit、tokaStorage、tokaI18n 安裝到本機 Maven 儲存庫，再執行 `build.ps1`。
+
+## 授權
+
+以 [GNU General Public License v3.0](LICENSE) 授權。
+
+---
+
+# English
+
+Protection and logging for Nukkit: flags per world, region and claim, block and command logs, lookup and rollback.
+
+Set `language: en-US` in `config.yml` for English in-game text.
+
+Command `/protect` (alias `/ptc`); `/protect help` lists everything.
+
+| Command | Purpose |
+|---|---|
+| `/protect info`, `flags`, `fly [on\|off]` | Rules here, flag list, flight in your own claim |
+| `/protect menu` | Management window |
+| `/protect set <world\|region\|claim> <target> <flag> <allow\|deny\|inherit> [enforce]` | Set a flag; smaller scopes win unless a wider one is enforced |
+| `/protect log check\|here\|player\|commands\|stats` | Lookup |
+| `/protect rollback here\|player\|items`, then `confirm` or `cancel` | Preview, then roll back |
+| `/protect isolate <player> [off]` | Their actions have no effect, shown as success to them only |
+
+| Permission | Default |
+|---|---|
+| `tokaprotect.use` | Everyone |
+| `tokaprotect.admin` | OP |
+| `tokaprotect.fly` | None |
+| `tokaprotect.fly.bypass` | OP |
+
+Repeated cobblestone-generator blocks and redstone or furnace on/off switching are not logged.
+
+## Dependencies
+
+**Required**
+
+| Item | Used for |
+|---|---|
+| Nukkit | Server core |
+
+**Optional**
+
+| Item | Used for |
+|---|---|
+| tokaDiscordLink | Messages to Discord |
+| tokaLand | Claim flags and claim flight |
+| tokaRegions | Region flags |
+
+Bundled libraries are listed in the Chinese section above. Java version: see `pom.xml`. Build: `build.ps1`.
+
+## License
+
+[GNU General Public License v3.0](LICENSE). Copyright © zisunny104 and contributors.
