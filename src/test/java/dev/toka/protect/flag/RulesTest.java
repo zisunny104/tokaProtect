@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.Assert.*;
 
 public class RulesTest {
-    private static final class CountingPlaces implements Rules.Places {
+    private static class CountingPlaces implements Rules.Places {
         final AtomicInteger lookups = new AtomicInteger();
         String region;
         List<Rules.Claim> claims = List.of();
@@ -39,6 +39,18 @@ public class RulesTest {
         assertTrue(rules.allowed(Flag.PVP, "w", 0, 0, 0));
         places.claims = List.of(new Rules.Claim("home", "PLAYER", "land"));
         assertFalse(rules.allowed(Flag.PVP, "w", 0, 0, 0));
+    }
+
+    @Test public void claimFlightComesFromLandAndAnEnforcedRegionBeatsIt() {
+        var places = new CountingPlaces() {
+            @Override public Boolean claimFly(String id) { return id.equals("home") ? true : null; }
+        };
+        places.region = "city";
+        places.claims = List.of(new Rules.Claim("home", "PLAYER", "land"));
+        var rules = new Rules(places, FlagTable.empty());
+        assertTrue(rules.allowed(Flag.FLY, "w", 0, 0, 0));
+        rules.table(FlagTable.empty().with(Layer.region("city"), Flag.FLY, new Setting(Setting.Value.DENY, true)));
+        assertFalse(rules.allowed(Flag.FLY, "w", 0, 0, 0));
     }
 
     @Test public void unclaimedMeansNoClaimAtTheBlock() {

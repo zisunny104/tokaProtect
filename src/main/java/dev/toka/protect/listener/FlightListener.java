@@ -32,6 +32,8 @@ import java.util.UUID;
 public final class FlightListener implements Listener {
     public static final String PERMISSION = "tokaprotect.fly";
     public static final String BYPASS = "tokaprotect.fly.bypass";
+    /** tokaLand's name for the same right. */
+    private static final String LAND_PERMISSION = "tokaland.fly";
     private static final long LANDING_MILLIS = 30_000L;
 
     private final Main plugin;
@@ -49,6 +51,8 @@ public final class FlightListener implements Listener {
         this.breaker = breaker;
         this.kickIllegal = kickIllegal;
     }
+
+    public static boolean permitted(Player player) { return player.hasPermission(PERMISSION) || player.hasPermission(LAND_PERMISSION); }
 
     private static boolean walking(Player player) { return !player.isCreative() && !player.isSpectator(); }
 
@@ -70,9 +74,11 @@ public final class FlightListener implements Listener {
         // A tripped feature takes back the flight it gave instead of leaving it on everywhere.
         if (!breaker.working(Feature.FLIGHT)) { if (has) revoke(player); return; }
         if (!walking(player)) return;
-        if (!has && !player.hasPermission(PERMISSION)) return;
-        boolean want = shouldFly(player.hasPermission(PERMISSION), placeAllows(at));
-        if (want == has) return;
+        boolean permitted = permitted(player);
+        if (!has && !permitted) return;
+        boolean want = shouldFly(permitted, placeAllows(at));
+        // Checked again even when given before: tokaLand handing flight over may have switched it off.
+        if (want == has && (!want || player.getAdventureSettings().get(AdventureSettings.Type.ALLOW_FLIGHT))) return;
         if (want) {
             granted.add(player.getUniqueId());
             AdventureSettings settings = player.getAdventureSettings();

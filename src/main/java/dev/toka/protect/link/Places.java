@@ -4,9 +4,11 @@ import cn.nukkit.Server;
 import cn.nukkit.plugin.Plugin;
 import com.google.gson.JsonParser;
 import dev.toka.protect.flag.Rules;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Regions from tokaRegions and claims from tokaLand, reached reflectively so tokaProtect links neither. When one is not
@@ -19,6 +21,8 @@ public final class Places implements Rules.Places {
     private volatile Method claimsAt;
     private volatile Method claimRows;
     private volatile Method ownsClaim;
+    private volatile Method claimFly;
+    private volatile Method setClaimFly;
 
     public Places(Server server) {
         this.server = server;
@@ -34,6 +38,8 @@ public final class Places implements Rules.Places {
         claimsAt = method(land, "claimsAtJson", String.class, int.class, int.class, int.class);
         claimRows = method(land, "claimRowsAt", String.class, int.class, int.class, int.class);
         ownsClaim = method(land, "ownsClaim", java.util.UUID.class, String.class);
+        claimFly = method(land, "claimFly", String.class);
+        setClaimFly = method(land, "setClaimFly", String.class, Boolean.class);
     }
 
     public boolean hasRegions() { return regionAt != null; }
@@ -46,6 +52,23 @@ public final class Places implements Rules.Places {
         if (lookup == null) return false;
         try { return (Boolean) lookup.invoke(null, player, claimId); }
         catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) { return false; }
+    }
+
+    @Override public Boolean claimFly(String claimId) {
+        Method lookup = claimFly;
+        if (lookup == null) return null;
+        try { return (Boolean) lookup.invoke(null, claimId); }
+        catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) { return null; }
+    }
+
+    /** Whether tokaLand keeps the claim flight switches. */
+    public boolean storesClaimFly() { return setClaimFly != null; }
+
+    /** Server thread. Throws IllegalArgumentException with tokaLand's reason when it refuses. */
+    public CompletableFuture<?> setClaimFly(String claimId, Boolean value) {
+        try { return (CompletableFuture<?>) setClaimFly.invoke(null, claimId, value); }
+        catch (InvocationTargetException refused) { throw new IllegalArgumentException(refused.getCause().getMessage()); }
+        catch (ReflectiveOperationException | LinkageError unavailable) { throw new IllegalArgumentException(unavailable.toString()); }
     }
 
     private Class<?> api(String plugin, String type) {

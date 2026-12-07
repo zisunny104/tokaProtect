@@ -11,11 +11,13 @@ import dev.toka.protect.Main;
 import dev.toka.protect.flag.*;
 import java.io.IOException;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
 /** /protect: look at the rules here, and for administrators change them layer by layer. */
 public final class ProtectCommand extends Command {
     private static final String[] VALUES = {"allow", "deny", "inherit"};
     private static final String CLAIM_FLY = "tokaprotect.fly.claim";
+    private static final String LAND_CLAIM_FLY = "tokaland.fly.claim";
     /** Basics first; the topics for administrators follow, one page group each. */
     public static final List<HelpPages.Section> SECTIONS = List.of(
             new HelpPages.Section("read", null, List.of("flags", "info", "menu", "fly")),
@@ -159,7 +161,7 @@ public final class ProtectCommand extends Command {
     }
 
     /** Whether a wider layer set by an administrator keeps the owner from allowing flight here. */
-    static boolean forbidden(FlagTable table, String world, String regionId, String claimId) {
+    public static boolean forbidden(FlagTable table, String world, String regionId, String claimId) {
         var wider = new java.util.ArrayList<Layer>(List.of(Layer.world(world)));
         if (regionId != null) wider.add(Layer.region(regionId));
         for (Layer layer : wider)
@@ -168,11 +170,11 @@ public final class ProtectCommand extends Command {
         return wider.stream().anyMatch(layer -> table.get(layer, Flag.FLY).filter(Setting::enforced).isPresent());
     }
 
-    /** /protect fly [on|off]: switches flight for the claim they stand in. An owner needs tokaprotect.fly.claim; an administrator may do it in any claim. */
+    /** /protect fly [on|off]: switches flight for the claim they stand in. An owner needs tokaland.fly.claim; an administrator may do it in any claim. */
     private void fly(CommandSender sender, String[] args) throws IOException {
         if (!(sender instanceof Player player)) throw new IllegalArgumentException("PLAYER_ONLY");
         boolean admin = plugin.isAdmin(sender);
-        if (!admin && !sender.hasPermission(CLAIM_FLY)) throw new SecurityException();
+        if (!admin && !sender.hasPermission(CLAIM_FLY) && !sender.hasPermission(LAND_CLAIM_FLY)) throw new SecurityException();
         String world = player.getLevel().getFolderName();
         int x = player.getFloorX(), y = player.getFloorY(), z = player.getFloorZ();
         var claims = plugin.places().claimsAt(world, x, y, z);
@@ -190,13 +192,39 @@ public final class ProtectCommand extends Command {
         for (String id : own) {
             var enforced = table.get(Layer.claim(id), Flag.FLY).filter(Setting::enforced).isPresent();
             if (enforced || on && forbidden(table, world, region, id)) { send(sender, "fly.locked"); return; }
-            table = table.with(Layer.claim(id), Flag.FLY, new Setting(on ? Setting.Value.ALLOW : Setting.Value.DENY, false));
         }
+        claimFly(sender, own, on ? Setting.Value.ALLOW : Setting.Value.DENY, () -> {
+            for (String id : own)
+                plugin.info("log.flag", sender.getName(), "claim", id, Flag.FLY.id(), plugin.text(sender, "log.value." + (on ? "allow" : "deny")), "");
+            send(sender, on ? "fly.on" : "fly.off");
+            if (on && !dev.toka.protect.listener.FlightListener.permitted(player)) send(sender, "fly.noPermission");
+        });
+    }
+
+    /** Stores claim flight switches in tokaLand, dropping what was stored here; without a tokaLand that keeps them, stores them here. */
+    private void claimFly(CommandSender sender, List<String> ids, Setting.Value value, Runnable done) throws IOException {
+        if (!plugin.places().storesClaimFly()) {
+            saveClaimFly(ids, value);
+            done.run();
+            return;
+        }
+        Boolean stored = value == Setting.Value.INHERIT ? null : value == Setting.Value.ALLOW;
+        var writes = ids.stream().map(id -> plugin.places().setClaimFly(id, stored)).toArray(CompletableFuture[]::new);
+        CompletableFuture.allOf(writes).whenComplete((nothing, error) -> plugin.getServer().getScheduler().scheduleTask(plugin, () -> {
+            if (error != null) { send(sender, "cmd.failed", String.valueOf(error.getCause() == null ? error.getMessage() : error.getCause().getMessage())); return; }
+            try {
+                if (ids.stream().anyMatch(id -> plugin.rules().table().get(Layer.claim(id), Flag.FLY).isPresent())) saveClaimFly(ids, Setting.Value.INHERIT);
+                done.run();
+            } catch (IOException failure) {
+                send(sender, "cmd.failed", describe(sender, failure));
+            }
+        }));
+    }
+
+    private void saveClaimFly(List<String> ids, Setting.Value value) throws IOException {
+        FlagTable table = plugin.rules().table();
+        for (String id : ids) table = table.with(Layer.claim(id), Flag.FLY, new Setting(value, false));
         plugin.save(table);
-        for (String id : own)
-            plugin.info("log.flag", sender.getName(), "claim", id, Flag.FLY.id(), plugin.text(sender, "log.value." + (on ? "allow" : "deny")), "");
-        send(sender, on ? "fly.on" : "fly.off");
-        if (on && !player.hasPermission(dev.toka.protect.listener.FlightListener.PERMISSION)) send(sender, "fly.noPermission");
     }
 
     private void status(CommandSender sender) {
@@ -341,7 +369,9 @@ public final class ProtectCommand extends Command {
 
     private void show(CommandSender sender, String[] args) {
         Layer layer = layer(need(args, 1), need(args, 2));
-        var flags = plugin.rules().table().all().getOrDefault(layer, Map.of());
+        var flags = new java.util.EnumMap<Flag, Setting>(Flag.class);
+        flags.putAll(plugin.rules().table().all().getOrDefault(layer, Map.of()));
+        plugin.rules().setting(layer, Flag.FLY).ifPresent(setting -> flags.put(Flag.FLY, setting));
         send(sender, "show.title", shorten(layer), flags.size());
         flags.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e ->
                 send(sender, "show.row", e.getKey().id(), plugin.text(sender, "log.value." + e.getValue().value().name().toLowerCase(Locale.ROOT)), e.getValue().enforced() ? plugin.text(sender, "show.enforced") : ""));
@@ -357,6 +387,14 @@ public final class ProtectCommand extends Command {
             default -> throw new IllegalArgumentException("USAGE");
         };
         boolean enforce = args.length > 5 && args[5].equalsIgnoreCase("enforce");
+        // A claim is the narrowest layer, so its flight switch has nothing to enforce against.
+        if (flag == Flag.FLY && layer.kind() == Layer.Kind.CLAIM) {
+            claimFly(sender, List.of(layer.id()), value, () -> {
+                plugin.info("log.flag", sender.getName(), "claim", layer.id(), flag.id(), plugin.text(sender, "log.value." + value.name().toLowerCase(Locale.ROOT)), "");
+                send(sender, "done");
+            });
+            return;
+        }
         plugin.save(plugin.rules().table().with(layer, flag, new Setting(value, enforce && value != Setting.Value.INHERIT)));
         plugin.info("log.flag", sender.getName(), layer.kind().name().toLowerCase(Locale.ROOT), layer.id(), flag.id(), plugin.text(sender, "log.value." + value.name().toLowerCase(Locale.ROOT)),
                 enforce ? plugin.text(sender, "log.enforced") : "");

@@ -202,7 +202,7 @@ public final class ProtectWindow implements Listener {
 
     /** Adds the two switches of one flag and remembers where they are; returns the next free element index. */
     private int addFlag(Player player, FormWindowCustom window, Layer layer, Flag flag, Map<Flag, int[]> places, Map<Flag, Setting> before, int index) {
-        Setting setting = plugin.rules().table().get(layer, flag).orElse(new Setting(Setting.Value.INHERIT, false));
+        Setting setting = plugin.rules().setting(layer, flag).orElse(new Setting(Setting.Value.INHERIT, false));
         before.put(flag, setting);
         boolean inherit = setting.value() == Setting.Value.INHERIT;
         ElementToggle allowed = new ElementToggle(flag.id(), inherit ? flag.defaultValue() : setting.value() == Setting.Value.ALLOW);

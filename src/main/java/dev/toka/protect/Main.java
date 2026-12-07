@@ -319,6 +319,22 @@ public final class Main extends PluginBase implements Listener {
         return main != null && main.enabled.contains(Feature.PVP) && main.breaker.working(Feature.PVP);
     }
 
+    // API: tokaLand
+    /** Whether the flight rule is running here; tokaLand gives claim flight itself while it is not. */
+    public static boolean handlesFlight() {
+        Main main = instance;
+        return main != null && main.enabled.contains(Feature.FLIGHT) && main.breaker.working(Feature.FLIGHT);
+    }
+
+    // API: tokaLand
+    /** Whether a world or region setting keeps flight in this claim from being switched on. */
+    public static boolean claimFlightLocked(String world, int x, int y, int z, String claimId) {
+        Main main = instance;
+        if (!handlesFlight()) return false;
+        String region = main.mode.usesRegionsAndClaims() ? main.places.regionAt(world, x, y, z) : null;
+        return ProtectCommand.forbidden(main.rules.table(), world, region, claimId);
+    }
+
     /** Administrators of the rules: the permission, an operator, or the identity administrator. */
     public boolean isAdmin(CommandSender sender) {
         return sender.hasPermission("tokaprotect.admin") || sender.isOp() || sender.hasPermission("toka.identity.admin");

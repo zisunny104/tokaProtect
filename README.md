@@ -20,7 +20,7 @@ Nukkit 的保護與紀錄插件：用旗標設定各世界、區域、領地的�
 | --- | --- |
 | `/protect info` | 查看腳下的規則，以及由哪一層決定 |
 | `/protect flags` | 列出所有旗標與預設值 |
-| `/protect fly [on\|off]` | 在自己的領地開關飛行（需 `tokaprotect.fly.claim`；管理員可用於任何領地） |
+| `/protect fly [on\|off]` | 在自己的領地開關飛行（需 `tokaland.fly.claim`；管理員可用於任何領地） |
 
 ### 管理員
 
@@ -48,7 +48,7 @@ Nukkit 的保護與紀錄插件：用旗標設定各世界、區域、領地的�
 
 **設定規則**：世界、區域、領地各可設 `allow`、`deny`、`inherit`，範圍越小越優先。加上 `enforce` 後，下層不能覆蓋。
 
-**開放飛行**：給玩家 `tokaprotect.fly` 權限（誰能飛），並在該處允許 `fly` 旗標（哪裡能飛）。領地的 `fly` 旗標預設只有管理員能設定；要讓特定身分的領地擁有者自行開關，另外授予 `tokaprotect.fly.claim`。
+**開放飛行**：給玩家 `tokaland.fly` 權限（誰能飛），並在該處允許 `fly` 旗標（哪裡能飛）。世界與區域的旗標存在 tokaProtect；領地的開關存在 tokaLand，與 `/land fly` 是同一個。領地開關預設只有管理員能設定；要讓特定身分的領地擁有者自行開關，另外授予 `tokaland.fly.claim`。舊節點 `tokaprotect.fly`、`tokaprotect.fly.claim` 仍有效。領地開關只在 `full` 模式生效。
 
 **處理破壞**：用 `/protect log check` 找出是誰，再用 `/protect rollback player` 預覽，確認後執行。預覽之後又被改過的位置會略過。
 
@@ -113,7 +113,7 @@ Command `/protect` (alias `/ptc`); `/protect help` lists everything.
 
 | Command | Purpose |
 |---|---|
-| `/protect info`, `flags`, `fly [on\|off]` | Rules here, flag list, flight in your own claim (needs `tokaprotect.fly.claim`; administrators in any claim) |
+| `/protect info`, `flags`, `fly [on\|off]` | Rules here, flag list, flight in your own claim (needs `tokaland.fly.claim`; administrators in any claim) |
 | `/protect menu` | Management window |
 | `/protect set <world\|region\|claim> <target> <flag> <allow\|deny\|inherit> [enforce]` | Set a flag; smaller scopes win unless a wider one is enforced |
 | `/protect log check\|here\|player\|commands\|stats` | Lookup |
@@ -143,7 +143,7 @@ Repeated cobblestone-generator blocks and redstone or furnace on/off switching a
 | Item | Used for |
 |---|---|
 | tokaDiscordLink | Messages to Discord |
-| tokaLand | Claim flags and claim flight |
+| tokaLand | Claim flags and claim flight (the claim switch is stored there; `tokaland.fly` and `tokaland.fly.claim` count as well as the nodes above) |
 | tokaRegions | Region flags |
 
 Bundled libraries are listed in the Chinese section above. Java version: see `pom.xml`. Build: `build.ps1`.

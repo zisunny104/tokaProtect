@@ -2,6 +2,7 @@ package dev.toka.protect.flag;
 
 import java.util.Collection;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Works out whether a flag is on at a place. Layers are read from the widest to the narrowest: the flag's default, the
@@ -15,6 +16,12 @@ public final class Resolver {
     public record Result(boolean allowed, Optional<Layer> decidedBy) {}
 
     public static Result resolve(FlagTable table, Flag flag, String world, String regionId, Collection<String> claimIds, Collection<String> allowingClaimIds) {
+        return resolve(table, flag, world, regionId, claimIds, allowingClaimIds, layer -> table.get(layer, flag));
+    }
+
+    /** @param claimSettings where a claim layer's setting comes from, when it is not this table */
+    static Result resolve(FlagTable table, Flag flag, String world, String regionId, Collection<String> claimIds, Collection<String> allowingClaimIds,
+                          Function<Layer, Optional<Setting>> claimSettings) {
         boolean value = flag.defaultValue();
         Layer source = null;
         boolean locked = false;
@@ -40,7 +47,7 @@ public final class Resolver {
             Layer claimSource = null;
             for (String claim : claimIds) {
                 Layer layer = Layer.claim(claim);
-                var claimSetting = table.get(layer, flag);
+                var claimSetting = claimSettings.apply(layer);
                 if (claimSetting.isEmpty()) continue;
                 boolean allow = claimSetting.get().value() == Setting.Value.ALLOW;
                 if (claimValue == null || (claimValue && !allow)) { claimValue = allow; claimSource = layer; }
