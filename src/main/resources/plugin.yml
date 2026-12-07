@@ -1,6 +1,6 @@
 name: tokaProtect
 main: dev.toka.protect.Main
-version: 0.3.3
+version: 0.3.4
 api: ["1.0.4"]
 load: POSTWORLD
 softdepend: [tokaRegions, tokaLand]
@@ -14,6 +14,9 @@ permissions:
   tokaprotect.fly:
     description: 在 fly 旗標允許的位置可以飛行（生存、冒險模式）
     default: false
+  tokaprotect.fly.claim:
+    description: 在自己擁有的領地開關飛行
+    default: op
   tokaprotect.fly.bypass:
     description: 不受非法飛行檢查影響
     default: op
