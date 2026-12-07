@@ -30,10 +30,8 @@ import java.util.UUID;
  * flight granted by anything else is left alone. Survival and adventure only: creative and spectator fly natively.
  */
 public final class FlightListener implements Listener {
-    public static final String PERMISSION = "tokaprotect.fly";
+    public static final String PERMISSION = "tokaland.fly";
     public static final String BYPASS = "tokaprotect.fly.bypass";
-    /** tokaLand's name for the same right. */
-    private static final String LAND_PERMISSION = "tokaland.fly";
     private static final long LANDING_MILLIS = 30_000L;
 
     private final Main plugin;
@@ -52,7 +50,7 @@ public final class FlightListener implements Listener {
         this.kickIllegal = kickIllegal;
     }
 
-    public static boolean permitted(Player player) { return player.hasPermission(PERMISSION) || player.hasPermission(LAND_PERMISSION); }
+    public static boolean permitted(Player player) { return player.hasPermission(PERMISSION); }
 
     private static boolean walking(Player player) { return !player.isCreative() && !player.isSpectator(); }
 

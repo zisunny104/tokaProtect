@@ -49,7 +49,7 @@ help:
   fly: "§e/protect fly [on|off] §7- §b在自己的領地開關飛行（需 tokaland.fly.claim；管理員可用於任何領地）"
   menu: "§e/protect menu §7- §b開啟保護視窗（管理員；直接輸入 /protect 也一樣）"
   reload: "§e/protect reload §7- §b重新讀取設定與語言"
-  permissions: "§8權限：tokaprotect.use 查看；tokaprotect.admin 管理；tokaland.fly 可飛行；tokaland.fly.claim 開關自己領地的飛行（舊的 tokaprotect.fly、tokaprotect.fly.claim 仍有效）；tokaprotect.fly.bypass 不受飛行檢查。管理員也包含 OP 與 toka.identity.admin。"
+  permissions: "§8權限：tokaprotect.use 查看；tokaprotect.admin 管理；tokaland.fly 可飛行；tokaland.fly.claim 開關自己領地的飛行；tokaprotect.fly.bypass 不受飛行檢查。管理員也包含 OP 與 toka.identity.admin。"
   rollbackConfirm: "§e/protect rollback confirm|cancel §7- §b執行或取消預覽的還原（預設 60 秒內）"
   flags: "§e/protect flags §7- §b列出所有旗標與預設值"
   info: "§e/protect info §7- §b查看腳下每個旗標是否允許，以及由哪一層決定"

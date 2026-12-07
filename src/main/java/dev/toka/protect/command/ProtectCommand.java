@@ -16,8 +16,7 @@ import java.util.concurrent.CompletableFuture;
 /** /protect: look at the rules here, and for administrators change them layer by layer. */
 public final class ProtectCommand extends Command {
     private static final String[] VALUES = {"allow", "deny", "inherit"};
-    private static final String CLAIM_FLY = "tokaprotect.fly.claim";
-    private static final String LAND_CLAIM_FLY = "tokaland.fly.claim";
+    public static final String CLAIM_FLY = "tokaland.fly.claim";
     /** Basics first; the topics for administrators follow, one page group each. */
     public static final List<HelpPages.Section> SECTIONS = List.of(
             new HelpPages.Section("read", null, List.of("flags", "info", "menu", "fly")),
@@ -174,7 +173,7 @@ public final class ProtectCommand extends Command {
     private void fly(CommandSender sender, String[] args) throws IOException {
         if (!(sender instanceof Player player)) throw new IllegalArgumentException("PLAYER_ONLY");
         boolean admin = plugin.isAdmin(sender);
-        if (!admin && !sender.hasPermission(CLAIM_FLY) && !sender.hasPermission(LAND_CLAIM_FLY)) throw new SecurityException();
+        if (!admin && !sender.hasPermission(CLAIM_FLY)) throw new SecurityException();
         String world = player.getLevel().getFolderName();
         int x = player.getFloorX(), y = player.getFloorY(), z = player.getFloorZ();
         var claims = plugin.places().claimsAt(world, x, y, z);

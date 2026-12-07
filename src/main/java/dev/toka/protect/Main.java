@@ -83,6 +83,7 @@ public final class Main extends PluginBase implements Listener {
         statusFile = StatusFile.start(this, this::statusFields);
         instance = this;
         saveDefaultConfig();
+        declareFlightPermissions();
         try {
             var config = getConfig();
             Path pluginDirectory = getDataFolder().toPath().toAbsolutePath().normalize();
@@ -112,6 +113,15 @@ public final class Main extends PluginBase implements Listener {
             error("log.loadFailed", failure);
             getServer().getPluginManager().disablePlugin(this);
         }
+    }
+
+    /** The flight nodes are tokaLand's. Without it they are declared here: an undeclared node would count as granted to operators. */
+    private void declareFlightPermissions() {
+        var plugins = getServer().getPluginManager();
+        if (plugins.getPermission(dev.toka.protect.listener.FlightListener.PERMISSION) == null)
+            plugins.addPermission(new cn.nukkit.permission.Permission(dev.toka.protect.listener.FlightListener.PERMISSION, "在允許處飛行", cn.nukkit.permission.Permission.DEFAULT_FALSE));
+        if (plugins.getPermission(ProtectCommand.CLAIM_FLY) == null)
+            plugins.addPermission(new cn.nukkit.permission.Permission(ProtectCommand.CLAIM_FLY, "開關自己領地的飛行", cn.nukkit.permission.Permission.DEFAULT_OP));
     }
 
     /** Builds everything that depends on config.yml and the stored flags: rules, breaker, logs and listeners. Undone by {@link #unwire()}. */

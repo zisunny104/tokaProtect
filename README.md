@@ -48,7 +48,7 @@ Nukkit 的保護與紀錄插件：用旗標設定各世界、區域、領地的�
 
 **設定規則**：世界、區域、領地各可設 `allow`、`deny`、`inherit`，範圍越小越優先。加上 `enforce` 後，下層不能覆蓋。
 
-**開放飛行**：給玩家 `tokaland.fly` 權限（誰能飛），並在該處允許 `fly` 旗標（哪裡能飛）。世界與區域的旗標存在 tokaProtect；領地的開關存在 tokaLand，與 `/land fly` 是同一個。領地開關預設只有管理員能設定；要讓特定身分的領地擁有者自行開關，另外授予 `tokaland.fly.claim`。舊節點 `tokaprotect.fly`、`tokaprotect.fly.claim` 仍有效。領地開關只在 `full` 模式生效。
+**開放飛行**：給玩家 `tokaland.fly` 權限（誰能飛），並在該處允許 `fly` 旗標（哪裡能飛）。世界與區域的旗標存在 tokaProtect；領地的開關存在 tokaLand，與 `/land fly` 是同一個。領地開關預設只有管理員能設定；要讓特定身分的領地擁有者自行開關，另外授予 `tokaland.fly.claim`。領地開關只在 `full` 模式生效。
 
 **處理破壞**：用 `/protect log check` 找出是誰，再用 `/protect rollback player` 預覽，確認後執行。預覽之後又被改過的位置會略過。
 
@@ -58,8 +58,8 @@ Nukkit 的保護與紀錄插件：用旗標設定各世界、區域、領地的�
 | --- | --- | --- |
 | `tokaprotect.use` | 查看規則 | 所有人 |
 | `tokaprotect.admin` | 管理旗標、紀錄、還原、隔離 | OP |
-| `tokaprotect.fly` | 在允許處飛行 | 無 |
-| `tokaprotect.fly.claim` | 開關自己領地的飛行 | OP |
+| `tokaland.fly` | 在允許處飛行 | 無 |
+| `tokaland.fly.claim` | 開關自己領地的飛行 | OP |
 | `tokaprotect.fly.bypass` | 不受飛行檢查 | OP |
 
 OP 與 `toka.identity.admin` 也視為管理員。
@@ -124,8 +124,8 @@ Command `/protect` (alias `/ptc`); `/protect help` lists everything.
 |---|---|
 | `tokaprotect.use` | Everyone |
 | `tokaprotect.admin` | OP |
-| `tokaprotect.fly` | None |
-| `tokaprotect.fly.claim` | OP |
+| `tokaland.fly` | None |
+| `tokaland.fly.claim` | OP |
 | `tokaprotect.fly.bypass` | OP |
 
 Repeated cobblestone-generator blocks and redstone or furnace on/off switching are not logged.
@@ -143,7 +143,7 @@ Repeated cobblestone-generator blocks and redstone or furnace on/off switching a
 | Item | Used for |
 |---|---|
 | tokaDiscordLink | Messages to Discord |
-| tokaLand | Claim flags and claim flight (the claim switch is stored there; `tokaland.fly` and `tokaland.fly.claim` count as well as the nodes above) |
+| tokaLand | Claim flags and claim flight (the claim switch is stored there) |
 | tokaRegions | Region flags |
 
 Bundled libraries are listed in the Chinese section above. Java version: see `pom.xml`. Build: `build.ps1`.
