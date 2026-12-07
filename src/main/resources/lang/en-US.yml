@@ -46,7 +46,7 @@ help:
     log: "§bBlock and command logs (administrators)"
     rollback: "§bUndo block changes (administrators)"
     isolate: "§bIsolate a player (administrators)"
-  fly: "§e/protect fly [on|off] §7- §bSwitch flight in your own claim (needs tokaprotect.fly.claim)"
+  fly: "§e/protect fly [on|off] §7- §bSwitch flight in your own claim (needs tokaprotect.fly.claim; administrators in any claim)"
   menu: "§e/protect menu §7- §bOpen the protect window (administrators; /protect alone does it too)"
   reload: "§e/protect reload §7- §bRead the settings and texts again"
   permissions: "§8Permissions: tokaprotect.use looks; tokaprotect.admin manages; tokaprotect.fly may fly; tokaprotect.fly.claim switches flight in your own claim; tokaprotect.fly.bypass skips the flight check. Administrators also include operators and toka.identity.admin."

@@ -46,7 +46,7 @@ help:
     log: "§b方塊與指令紀錄（管理員）"
     rollback: "§b還原方塊（管理員）"
     isolate: "§b隔離玩家（管理員）"
-  fly: "§e/protect fly [on|off] §7- §b在自己的領地開關飛行（需 tokaprotect.fly.claim）"
+  fly: "§e/protect fly [on|off] §7- §b在自己的領地開關飛行（需 tokaprotect.fly.claim；管理員可用於任何領地）"
   menu: "§e/protect menu §7- §b開啟保護視窗（管理員；直接輸入 /protect 也一樣）"
   reload: "§e/protect reload §7- §b重新讀取設定與語言"
   permissions: "§8權限：tokaprotect.use 查看；tokaprotect.admin 管理；tokaprotect.fly 可飛行；tokaprotect.fly.claim 開關自己領地的飛行；tokaprotect.fly.bypass 不受飛行檢查。管理員也包含 OP 與 toka.identity.admin。"

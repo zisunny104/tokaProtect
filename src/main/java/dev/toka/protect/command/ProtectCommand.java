@@ -168,15 +168,16 @@ public final class ProtectCommand extends Command {
         return wider.stream().anyMatch(layer -> table.get(layer, Flag.FLY).filter(Setting::enforced).isPresent());
     }
 
-    /** /protect fly [on|off]: an owner with tokaprotect.fly.claim (or an administrator) switches flight for the claim they stand in. */
+    /** /protect fly [on|off]: switches flight for the claim they stand in. An owner needs tokaprotect.fly.claim; an administrator may do it in any claim. */
     private void fly(CommandSender sender, String[] args) throws IOException {
         if (!(sender instanceof Player player)) throw new IllegalArgumentException("PLAYER_ONLY");
-        if (!plugin.isAdmin(sender) && !sender.hasPermission(CLAIM_FLY)) throw new SecurityException();
+        boolean admin = plugin.isAdmin(sender);
+        if (!admin && !sender.hasPermission(CLAIM_FLY)) throw new SecurityException();
         String world = player.getLevel().getFolderName();
         int x = player.getFloorX(), y = player.getFloorY(), z = player.getFloorZ();
         var claims = plugin.places().claimsAt(world, x, y, z);
         var own = claims == null ? List.<String>of() : claims.stream().map(Rules.Claim::id)
-                .filter(id -> plugin.places().owns(player.getUniqueId(), id)).toList();
+                .filter(id -> admin || plugin.places().owns(player.getUniqueId(), id)).toList();
         if (own.isEmpty()) { send(sender, "fly.notOwner"); return; }
         boolean now = plugin.rules().allowed(Flag.FLY, world, x, y, z);
         boolean on = args.length < 2 ? !now : switch (args[1].toLowerCase(Locale.ROOT)) {
