@@ -40,7 +40,7 @@ Nukkit 的保護與紀錄插件：用旗標設定各世界、區域、領地的�
 | `/protect rollback player <玩家> [時間]` | 預覽還原某人的變更 |
 | `/protect rollback items <here [半徑]\|player <玩家>> [時間]` | 只還原容器物品 |
 | `/protect rollback <confirm\|cancel>` | 執行或取消預覽 |
-| `/protect isolate <玩家> [off]`、`/protect isolate list` | 隔離玩家：其操作不生效，僅本人畫面顯示成功 |
+| `/protect isolate <玩家> [時間]`、`/protect unisolate <玩家>`、`/protect isolate list` | 隔離玩家：其操作不生效，僅本人畫面顯示成功；不填時間就到解除為止 |
 
 時間寫法如 `30m`、`2h`、`7d`。
 
@@ -118,7 +118,7 @@ Command `/protect` (alias `/ptc`); `/protect help` lists everything.
 | `/protect set <world\|region\|claim> <target> <flag> <allow\|deny\|inherit> [enforce]` | Set a flag; smaller scopes win unless a wider one is enforced |
 | `/protect log check\|here\|player\|commands\|stats` | Lookup |
 | `/protect rollback here\|player\|items`, then `confirm` or `cancel` | Preview, then roll back |
-| `/protect isolate <player> [off]` | Their actions have no effect, shown as success to them only |
+| `/protect isolate <player> [time]`, `/protect unisolate <player>` | Their actions have no effect, shown as success to them only; without a time until released |
 
 | Permission | Default |
 |---|---|

@@ -1,5 +1,6 @@
 package dev.toka.protect.command;
 
+import dev.toka.protect.log.TimeSpan;
 import cn.nukkit.Player;
 import cn.nukkit.command.Command;
 import cn.nukkit.command.CommandSender;
@@ -81,7 +82,9 @@ public final class ProtectCommand extends Command {
                 CommandParameter.newType("target", CommandParamType.STRING), CommandParameter.newEnum("flag", flagIds), word("value", false, "TokaProtectValue", VALUES),
                 word("force", true, "TokaProtectForce", "enforce")});
         rebuiltParams.put("isolate", new CommandParameter[]{word("action", false, "TokaProtectIsolate", "isolate"),
-                CommandParameter.newType("player", false, CommandParamType.TARGET), word("value", true, "TokaProtectIsolateOff", "off")});
+                CommandParameter.newType("player", false, CommandParamType.TARGET), CommandParameter.newType("time", true, CommandParamType.STRING)});
+        rebuiltParams.put("unisolate", new CommandParameter[]{word("action", false, "TokaProtectUnisolate", "unisolate"),
+                CommandParameter.newType("player", false, CommandParamType.TARGET)});
         rebuiltParams.put("isolateList", new CommandParameter[]{word("action", false, "TokaProtectIsolate", "isolate"), word("what", false, "TokaProtectIsolateList", "list")});
         setCommandParameters(rebuiltParams);
     }
@@ -109,6 +112,7 @@ public final class ProtectCommand extends Command {
                 case "log" -> { admin(sender); log(sender, args); }
                 case "rollback" -> { admin(sender); rollback(sender, args); }
                 case "isolate" -> { admin(sender); isolate(sender, args); }
+                case "unisolate" -> { admin(sender); unisolate(sender, args); }
                 case "reset" -> { admin(sender); reset(sender, args); }
                 case "show" -> { admin(sender); show(sender, args); }
                 case "set" -> { admin(sender); set(sender, args); }
@@ -124,7 +128,7 @@ public final class ProtectCommand extends Command {
 
     private static final Set<String> CODES = Set.of("USAGE", "LOG_OFF", "AUDIT_OFF", "PLAYER_ONLY", "RADIUS", "ROLLBACK_RUNNING", "REGION_UNKNOWN", "WORLD_UNKNOWN",
             "UNKNOWN_FLAG", "UNKNOWN_FEATURE", "LOG_PLAYER_UNKNOWN", "ITEMS_OFF", "TIME_FORMAT",
-            "PLAYER_OFFLINE", "ISOLATE_ADMIN");
+            "PLAYER_UNSEEN", "ISOLATE_ADMIN");
 
     /** The reason in words: known codes and number or id mistakes get a sentence, anything else is shown as it is. */
     public String describe(CommandSender sender, Exception failure) {
@@ -333,31 +337,49 @@ public final class ProtectCommand extends Command {
         audit.show(sender, actor, who.equals("*") ? "*" : who, System.currentTimeMillis() - span, page);
     }
 
-    /** /protect isolate <player> [off] | list */
-    private void isolate(CommandSender sender, String[] args) {
+    /** /protect isolate <player> [time] | list */
+    private void isolate(CommandSender sender, String[] args) throws IOException {
         var isolation = plugin.isolation();
         if (need(args, 1).equalsIgnoreCase("list") && args.length == 2) {
-            var names = isolation.names();
-            if (names.isEmpty()) send(sender, "isolate.none");
-            else send(sender, "isolate.list", names.size(), String.join(", ", names));
+            var entries = isolation.entries();
+            if (entries.isEmpty()) { send(sender, "isolate.none"); return; }
+            send(sender, "isolate.list", entries.size());
+            long now = System.currentTimeMillis();
+            for (var entry : entries)
+                send(sender, "isolate.row", entry.name(), entry.until() == 0 ? plugin.text(sender, "isolate.untilLifted") : left(entry.until() - now), entry.by());
             return;
         }
-        boolean off = args.length > 2 && args[args.length - 1].equalsIgnoreCase("off");
-        // Names may hold spaces, typed with or without quotes.
-        String name = String.join(" ", Arrays.copyOfRange(args, 1, off ? args.length - 1 : args.length)).replace("\"", "");
-        if (off) {
-            String freed = isolation.remove(name);
-            if (freed == null) { send(sender, "isolate.notIsolated", name); return; }
-            plugin.info("log.isolateOff", sender.getName(), freed);
-            send(sender, "isolate.off", freed);
-            return;
-        }
+        // A last word like 30m, 2h or 7d is the time; names may hold spaces, typed with or without quotes.
+        boolean timed = args.length > 2 && args[args.length - 1].toLowerCase(Locale.ROOT).matches("\\d+[smhdw]");
+        long span = timed ? TimeSpan.parseMillis(args[args.length - 1]) : 0;
+        String name = String.join(" ", Arrays.copyOfRange(args, 1, timed ? args.length - 1 : args.length)).replace("\"", "");
         Player target = plugin.getServer().getPlayerExact(name);
-        if (target == null) throw new IllegalArgumentException("PLAYER_OFFLINE");
-        if (plugin.isAdmin(target)) throw new IllegalArgumentException("ISOLATE_ADMIN");
-        if (!isolation.add(target)) { send(sender, "isolate.already", target.getName()); return; }
-        plugin.info("log.isolateOn", sender.getName(), target.getName());
-        send(sender, "isolate.on", target.getName());
+        // Someone who has left can still be named, as long as this server has seen them.
+        var id = target != null ? java.util.Optional.of(target.getUniqueId()) : plugin.getServer().lookupName(name);
+        if (id.isEmpty()) throw new IllegalArgumentException("PLAYER_UNSEEN");
+        if (target != null ? plugin.isAdmin(target) : plugin.getServer().getOfflinePlayer(id.get()).isOp())
+            throw new IllegalArgumentException("ISOLATE_ADMIN");
+        String known = target != null ? target.getName() : name;
+        isolation.add(id.get(), known, timed ? Math.addExact(System.currentTimeMillis(), span) : 0, sender.getName());
+        String length = timed ? args[args.length - 1].toLowerCase(Locale.ROOT) : "-";
+        plugin.info("log.isolateOn", sender.getName(), known, length);
+        if (timed) send(sender, "isolate.timed", known, length);
+        else send(sender, "isolate.on", known);
+    }
+
+    private void unisolate(CommandSender sender, String[] args) throws IOException {
+        need(args, 1);
+        String name = String.join(" ", Arrays.copyOfRange(args, 1, args.length)).replace("\"", "");
+        String freed = plugin.isolation().remove(name);
+        if (freed == null) { send(sender, "isolate.notIsolated", name); return; }
+        plugin.info("log.isolateOff", sender.getName(), freed);
+        send(sender, "isolate.off", freed);
+    }
+
+    private static String left(long millis) {
+        long minutes = Math.max(1, (millis + 59_999) / 60_000);
+        if (minutes >= 1440) return minutes / 1440 + "d" + minutes % 1440 / 60 + "h";
+        return minutes >= 60 ? minutes / 60 + "h" + minutes % 60 + "m" : minutes + "m";
     }
 
     private void reset(CommandSender sender, String[] args) {

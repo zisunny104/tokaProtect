@@ -60,7 +60,7 @@ rollback:
   max-blocks: 100000
   blocks-per-tick: 200
   confirm-seconds: 60
-# 隔離（/protect isolate）：被隔離玩家的動作一律不生效，只有他自己的畫面看起來成功；離線即解除。聊天與指令預設照常。
+# 隔離（/protect isolate、unisolate）：被隔離玩家的動作一律不生效，只有他自己的畫面看起來成功；名單保存在 isolated.txt，重登與重啟不影響。聊天與指令預設照常。
 isolation:
   block-chat: false
   block-commands: false

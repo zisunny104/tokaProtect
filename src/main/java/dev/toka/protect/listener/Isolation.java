@@ -25,41 +25,65 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Isolated players: until they leave or an administrator lifts it, nothing they do reaches the world. Their actions are
- * cancelled before any other plugin sees them, and only their own screen is told that blocks broke or appeared, so they can
- * carry on without effect. Nothing is stored, so rejoining or restarting clears it.
+ * Isolated players: until the time runs out or an administrator lifts it, nothing they do reaches the world. Their
+ * actions are cancelled before any other plugin sees them, and only their own screen is told that blocks broke or
+ * appeared, so they can carry on without effect. The list is kept in a file, so rejoining or restarting changes nothing.
  */
 public final class Isolation implements Listener {
     private final Main plugin;
-    private final Map<UUID, String> isolated = new LinkedHashMap<>();
+    private final IsolationList list;
 
-    public Isolation(Main plugin) { this.plugin = plugin; }
+    public Isolation(Main plugin, java.nio.file.Path file) throws java.io.IOException {
+        this.plugin = plugin;
+        this.list = new IsolationList(file);
+    }
 
-    /** False when the player was already isolated. */
-    public boolean add(Player player) { return isolated.putIfAbsent(player.getUniqueId(), player.getName()) == null; }
+    /** {@code until} in epoch milliseconds, 0 until lifted. Isolating again replaces the time. */
+    public void add(UUID id, String name, long until, String by) throws java.io.IOException {
+        list.put(id, new IsolationList.Entry(name, until, by));
+    }
 
     /** Lifts the isolation by name (any case) and gives the real blocks around back to the screen; the name, or null. */
-    public String remove(String name) {
-        for (var entry : isolated.entrySet()) {
-            if (!entry.getValue().equalsIgnoreCase(name)) continue;
-            isolated.remove(entry.getKey());
-            plugin.getServer().getPlayer(entry.getKey()).ifPresent(player -> {
-                // The screen still shows what was pretended; loading the chunks again puts the truth back.
-                for (var index : new java.util.ArrayList<>(player.usedChunks.keySet())) {
-                    int x = cn.nukkit.level.Level.getHashX(index), z = cn.nukkit.level.Level.getHashZ(index);
-                    if (Math.abs(x - (player.getFloorX() >> 4)) <= 4 && Math.abs(z - (player.getFloorZ() >> 4)) <= 4)
-                        player.getLevel().requestChunk(x, z, player);
-                }
-                player.getInventory().sendContents(player);
-            });
-            return entry.getValue();
+    public String remove(String name) throws java.io.IOException {
+        for (var entry : list.active(System.currentTimeMillis()).entrySet()) {
+            if (!entry.getValue().name().equalsIgnoreCase(name)) continue;
+            lift(entry.getKey());
+            return entry.getValue().name();
         }
         return null;
     }
 
-    public java.util.List<String> names() { return java.util.List.copyOf(isolated.values()); }
+    /** Lifts those whose time has run out; called every few seconds. */
+    public void expire() {
+        long now = System.currentTimeMillis();
+        for (var entry : list.expired(now).entrySet()) {
+            try {
+                lift(entry.getKey());
+                plugin.info("log.isolationEnded", entry.getValue().name());
+            } catch (java.io.IOException failure) {
+                plugin.getLogger().warning("isolated.txt: " + failure.getMessage());
+            }
+        }
+    }
 
-    private boolean held(Player player) { return player != null && isolated.containsKey(player.getUniqueId()); }
+    private void lift(UUID id) throws java.io.IOException {
+        list.remove(id);
+        plugin.getServer().getPlayer(id).ifPresent(this::refresh);
+    }
+
+    private void refresh(Player player) {
+        // The screen still shows what was pretended; loading the chunks again puts the truth back.
+        for (var index : new java.util.ArrayList<>(player.usedChunks.keySet())) {
+            int x = cn.nukkit.level.Level.getHashX(index), z = cn.nukkit.level.Level.getHashZ(index);
+            if (Math.abs(x - (player.getFloorX() >> 4)) <= 4 && Math.abs(z - (player.getFloorZ() >> 4)) <= 4)
+                player.getLevel().requestChunk(x, z, player);
+        }
+        player.getInventory().sendContents(player);
+    }
+
+    public java.util.Collection<IsolationList.Entry> entries() { return list.active(System.currentTimeMillis()).values(); }
+
+    private boolean held(Player player) { return player != null && list.holds(player.getUniqueId(), System.currentTimeMillis()); }
 
     private <T extends Event & Cancellable> boolean stop(Player player, T event) {
         if (!held(player)) return false;
@@ -180,10 +204,5 @@ public final class Isolation implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         if (plugin.getConfig().getBoolean("isolation.block-commands", false)) stop(event.getPlayer(), event);
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onQuit(PlayerQuitEvent event) {
-        if (isolated.remove(event.getPlayer().getUniqueId()) != null) plugin.info("log.isolationEnded", event.getPlayer().getName());
     }
 }

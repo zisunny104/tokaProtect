@@ -95,8 +95,9 @@ public final class Main extends PluginBase implements Listener {
             places = new Places(getServer());
             getServer().getPluginManager().registerEvents(this, this);
             wire();
-            isolation = new dev.toka.protect.listener.Isolation(this);
+            isolation = new dev.toka.protect.listener.Isolation(this, pluginDirectory.resolve("isolated.txt"));
             getServer().getPluginManager().registerEvents(isolation, this);
+            getServer().getScheduler().scheduleRepeatingTask(this, isolation::expire, 100);
             windows = new ProtectWindow(this);
             getServer().getPluginManager().registerEvents(windows, this);
             command = new ProtectCommand(this);
