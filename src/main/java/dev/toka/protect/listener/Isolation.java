@@ -53,6 +53,19 @@ public final class Isolation implements Listener {
         return null;
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        UUID id = player.getUniqueId();
+        String name = player.getName();
+        IsolationJoinNotice.announce(list, id, System.currentTimeMillis(),
+                () -> plugin.info("log.isolationJoin", name, id),
+                () -> plugin.getServer().getOnlinePlayers().values().stream()
+                        .map(admin -> new IsolationJoinNotice.Recipient(admin.getUniqueId(),
+                                admin.hasPermission("tokaprotect.admin"),
+                                () -> admin.sendMessage(plugin.text(admin, "isolate.joined", name))))
+                        .toList());
+    }
     /** Lifts those whose time has run out; called every few seconds. */
     public void expire() {
         long now = System.currentTimeMillis();

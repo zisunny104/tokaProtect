@@ -96,6 +96,7 @@ feature:
   running: "§a運作中（近期出錯 ${0} 次）"
   tripped: "§c已自動停用：${0}"
 log:
+  isolationJoin: "§e隔離中的玩家 §a${0} §e已上線（UUID：${1}）"
   commandTaken: "§b指令 §a/protect §b已由插件 §a${0} §b註冊，此次不註冊替代指令"
   isolateOn: "§a${0} §b隔離了 §a${1} §b時間 ${2}"
   isolateOff: "§a${0} §b解除了 §a${1} §b的隔離"
@@ -237,6 +238,7 @@ fly:
   locked: "§c管理員在這裡鎖定了飛行設定。"
   noPermission: "§e領地已開放，但您沒有飛行權限，仍無法飛行。"
 isolate:
+  joined: "§e[保護] 隔離中的玩家 §a${0} §e已上線。"
   "on": "§a[保護] 已隔離 §f${0}§a，直到解除為止。"
   timed: "§a[保護] 已隔離 §f${0}§a，時間 ${1}。"
   "off": "§a[保護] 已解除 §f${0} §a的隔離。"

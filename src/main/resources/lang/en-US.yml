@@ -96,6 +96,7 @@ feature:
   running: "§arunning (${0} recent failures)"
   tripped: "§cswitched off automatically: ${0}"
 log:
+  isolationJoin: "§eIsolated player §a${0} §ejoined (UUID: ${1})"
   commandTaken: "§bThe command §a/protect §bis taken by the plugin §a${0}§b; no replacement registered"
   isolateOn: "§a${0} §bisolated §a${1} §bfor ${2}"
   isolateOff: "§a${0} §breleased §a${1}"
@@ -237,6 +238,7 @@ fly:
   locked: "§cAn administrator locked the flight setting here."
   noPermission: "§eThe claim allows it, but you do not have the flight permission."
 isolate:
+  joined: "§e[Protect] Isolated player §a${0} §ehas joined."
   "on": "§a[Protect] §f${0} §ais isolated until released."
   timed: "§a[Protect] §f${0} §ais isolated for ${1}."
   "off": "§a[Protect] §f${0} §ais released."
