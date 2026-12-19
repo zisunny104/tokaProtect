@@ -57,13 +57,20 @@ public final class ProtectWindow implements Listener {
     private String t(Player player, String key, Object... args) { return plugin.text(player, key, args); }
 
     private void show(Player player, FormWindow window, Consumer<PlayerFormRespondedEvent> handler) {
+        if (player.showFormWindow(window) < 0) return;
+        synchronized (entries) { entries.values().removeIf(e -> e.player() == player); }
         entries.put(window, new Entry(player, handler));
-        player.showFormWindow(window);
     }
 
     @EventHandler public void onResponse(PlayerFormRespondedEvent event) {
-        Entry entry = entries.remove(event.getWindow());
-        if (entry != null && entry.player() == event.getPlayer()) entry.handler().accept(event);
+        Entry entry;
+        synchronized (entries) {
+            entry = entries.get(event.getWindow());
+            if (entry == null || entry.player() != event.getPlayer()) return;
+            entries.remove(event.getWindow());
+        }
+        if (!admin(event.getPlayer())) return;
+        entry.handler().accept(event);
     }
 
     @EventHandler public void onQuit(PlayerQuitEvent event) {
