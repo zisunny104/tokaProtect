@@ -48,7 +48,7 @@ help:
     rollback: "§b還原方塊（管理員）"
     isolate: "§b隔離玩家（管理員）"
   fly: "§e/protect fly [on|off] §7- §b在自己的領地開關飛行（需 tokaland.fly.claim；管理員可用於任何領地）"
-  menu: "§e/protect menu §7- §b開啟保護視窗（管理員；直接輸入 /protect 也一樣）"
+  menu: "§e/protect admin §7- §b開啟保護視窗（管理員；直接輸入 /protect 也一樣）"
   reload: "§e/protect reload §7- §b重新讀取設定與語言"
   permissions: "§8權限：tokaprotect.use 查看；tokaprotect.admin 管理；tokaland.fly 可飛行；tokaland.fly.claim 開關自己領地的飛行；tokaprotect.fly.bypass 不受飛行檢查。管理員也包含 OP 與 toka.identity.admin。"
   rollbackConfirm: "§e/protect rollback confirm|cancel §7- §b執行或取消預覽的還原（預設 60 秒內）"
@@ -247,3 +247,10 @@ isolate:
   list: "§b[保護] 隔離中 ${0} 人："
   row: "§f${0} §7- ${1}（${2}）"
   untilLifted: "直到解除"
+
+
+entry:
+  description: '世界、區域與領地保護，方塊與指令紀錄、查詢及還原。'
+  help: '/protect help 查看指令說明'
+  playerOnly: '只能在遊戲內使用。'
+  admin: '/protect admin 開啟管理視窗'

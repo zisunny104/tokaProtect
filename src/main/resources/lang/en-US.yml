@@ -48,7 +48,7 @@ help:
     rollback: "§bUndo block changes (administrators)"
     isolate: "§bIsolate a player (administrators)"
   fly: "§e/protect fly [on|off] §7- §bSwitch flight in your own claim (needs tokaland.fly.claim; administrators in any claim)"
-  menu: "§e/protect menu §7- §bOpen the protect window (administrators; /protect alone does it too)"
+  menu: "§e/protect admin §7- §bOpen the protect window (administrators; /protect alone does it too)"
   reload: "§e/protect reload §7- §bRead the settings and texts again"
   permissions: "§8Permissions: tokaprotect.use looks; tokaprotect.admin manages; tokaland.fly may fly; tokaland.fly.claim switches flight in your own claim; tokaprotect.fly.bypass skips the flight check. Administrators also include operators and toka.identity.admin."
   rollbackConfirm: "§e/protect rollback confirm|cancel §7- §bRun or cancel the previewed rollback (within 60 seconds by default)"
@@ -247,3 +247,10 @@ isolate:
   list: "§b[Protect] ${0} isolated:"
   row: "§f${0} §7- ${1} (${2})"
   untilLifted: "until released"
+
+
+entry:
+  description: 'World, region and land protection, block and command logs, queries and rollback.'
+  help: '/protect help View commands'
+  playerOnly: 'This command is only available in game.'
+  admin: '/protect admin Open administration'

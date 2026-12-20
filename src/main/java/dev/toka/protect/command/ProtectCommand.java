@@ -48,9 +48,9 @@ public final class ProtectCommand extends Command {
         CommandParameter world = worlds.length == 0 ? CommandParameter.newType("target", CommandParamType.STRING) : word("target", false, "TokaProtectWorld", worlds);
         // Built aside and swapped in whole: the network thread encodes the command list at any moment, and a half-built map would leave enum references dangling.
         var rebuiltParams = new java.util.HashMap<String, cn.nukkit.command.data.CommandParameter[]>();
-        rebuiltParams.put("read", new CommandParameter[]{word("action", false, "TokaProtectRead", "flags", "info", "status", "menu", "reload")});
-        rebuiltParams.put("menuWorld", new CommandParameter[]{word("action", false, "TokaProtectMenu", "menu"), word("layer", false, "TokaProtectLayerWorld", "world"), world});
-        rebuiltParams.put("menuRegion", new CommandParameter[]{word("action", false, "TokaProtectMenu", "menu"), word("layer", false, "TokaProtectLayerRegion", "region"),
+        rebuiltParams.put("read", new CommandParameter[]{word("action", false, "TokaProtectRead", "flags", "info", "status", "admin", "reload")});
+        rebuiltParams.put("menuWorld", new CommandParameter[]{word("action", false, "TokaProtectMenu", "admin"), word("layer", false, "TokaProtectLayerWorld", "world"), world});
+        rebuiltParams.put("menuRegion", new CommandParameter[]{word("action", false, "TokaProtectMenu", "admin"), word("layer", false, "TokaProtectLayerRegion", "region"),
                 CommandParameter.newType("target", CommandParamType.STRING)});
         rebuiltParams.put("fly", new CommandParameter[]{word("action", false, "TokaProtectFly", "fly"), word("value", true, "TokaProtectFlyValue", "on", "off")});
         rebuiltParams.put("help", new CommandParameter[]{word("action", false, "TokaProtectHelp", "help"), CommandParameter.newType("page", true, CommandParamType.INT)});
@@ -93,12 +93,18 @@ public final class ProtectCommand extends Command {
 
     @Override public boolean execute(CommandSender sender, String label, String[] args) {
         if (!testPermissionSilent(sender)) { send(sender, "cmd.denied"); return true; }
+        if (args.length == 0) {
+            send(sender,"entry.description");
+            send(sender,"entry.help");
+            if (sender instanceof cn.nukkit.Player && (plugin.isAdmin(sender))) send(sender,"entry.admin");
+            return true;
+        }
         String action = args.length == 0 ? (sender instanceof Player && plugin.isAdmin(sender) ? "menu" : "help") : args[0].toLowerCase(Locale.ROOT);
         try {
             switch (action) {
                 case "help" -> help.show(sender, args.length > 1 ? Arrays.copyOfRange(args, 1, args.length) : new String[0]);
                 case "flags" -> flags(sender);
-                case "menu" -> {
+                case "admin", "menu" -> {
                     admin(sender);
                     if (!(sender instanceof Player player)) throw new IllegalArgumentException("PLAYER_ONLY");
                     if (args.length >= 3 && (args[1].equalsIgnoreCase("region") || args[1].equalsIgnoreCase("world")))

@@ -26,7 +26,7 @@ Nukkit 的保護與紀錄插件：用旗標設定各世界、區域、領地的�
 
 | 指令 | 用途 |
 | --- | --- |
-| `/protect menu` | 開啟保護視窗：旗標、紀錄、還原、說明 |
+| `/protect admin` | 開啟保護視窗：旗標、紀錄、還原、說明 |
 | `/protect set <world\|region\|claim> <目標> <旗標> <allow\|deny\|inherit> [enforce]` | 設定旗標 |
 | `/protect show <world\|region\|claim> <目標>` | 查看某一層的設定 |
 | `/protect status`、`/protect reload` | 查看運作狀態、重新讀取設定與語言 |
@@ -116,7 +116,7 @@ Command `/protect` (alias `/ptc`); `/protect help` lists everything.
 | Command | Purpose |
 |---|---|
 | `/protect info`, `flags`, `fly [on\|off]` | Rules here, flag list, flight in your own claim (needs `tokaland.fly.claim`; administrators in any claim) |
-| `/protect menu` | Management window |
+| `/protect admin` | Management window |
 | `/protect set <world\|region\|claim> <target> <flag> <allow\|deny\|inherit> [enforce]` | Set a flag; smaller scopes win unless a wider one is enforced |
 | `/protect log check\|here\|player\|commands\|stats` | Lookup |
 | `/protect rollback here\|player\|items`, then `confirm` or `cancel` | Preview, then roll back |
@@ -153,3 +153,10 @@ Bundled libraries are listed in the Chinese section above. Java version: see `po
 ## License
 
 [GNU General Public License v3.0](LICENSE). Copyright © zisunny104 and contributors.
+
+
+## 指令入口
+
+`/protect` 顯示插件簡介與可用入口，`/protect help` 查看完整指令說明。
+`/protect admin` 開啟管理視窗，需具備對應管理權限。
+後台使用文字指令；視窗需在遊戲內開啟。
