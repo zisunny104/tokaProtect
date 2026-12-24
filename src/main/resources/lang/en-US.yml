@@ -41,12 +41,14 @@ help:
     log: "Logs"
     rollback: "Rollback"
     isolate: "Isolate"
+    inventory: "Inventory"
   sec:
     read: "§bBasics: look at the rules here"
     flags: "§bChange flags (administrators)"
     log: "§bBlock and command logs (administrators)"
     rollback: "§bUndo block changes (administrators)"
     isolate: "§bIsolate a player (administrators)"
+    inventory: "§bInventories (administrators)"
   fly: "§e/protect fly [on|off] §7- §bSwitch flight in your own claim (needs tokaland.fly.claim; administrators in any claim)"
   menu: "§e/protect admin §7- §bOpen the protect window (administrators; /protect alone does it too)"
   reload: "§e/protect reload §7- §bRead the settings and texts again"
@@ -68,6 +70,8 @@ help:
   enforce: "§8enforce stops layers below from overriding it. inherit clears the setting and follows the layer above."
   isolate: "§e/protect isolate <player> [time] §7- §bIsolate; §e/protect unisolate <player> §7- §bRelease; §e/protect isolate list §7- §bList them"
   isolateNote: "§8While isolated nothing they do takes effect, only their own screen shows it. Without a time it lasts until released; times like 30m, 2h, 7d."
+  inv: "§e/protect inv <player> [ender] §7- §bSee the inventory, armour and off hand; ender shows the ender chest"
+  invNote: "§8Items of an online player can be moved, one slot at a time; an offline player is read only. After the 36 slots (hotbar first) come helmet, chestplate, leggings, boots and off hand."
 flags:
   title: "§6=== §f§lProtect Flags§r §6==="
   row: "§e${0} §7- ${1} §8| §b${2}"
@@ -254,3 +258,10 @@ entry:
   help: '/protect help View commands'
   playerOnly: 'This command is only available in game.'
   admin: '/protect admin Open administration'
+inv:
+  title: "${0}'s inventory"
+  titleEnder: "${0}'s ender chest"
+  titleOffline: "${0}'s inventory (offline)"
+  self: "§e[Protect] Just open your own inventory."
+  noRoom: "§c[Protect] No room nearby for the viewing chest. Try somewhere else."
+  readOnly: "§e[Protect] An offline player's items are read only."

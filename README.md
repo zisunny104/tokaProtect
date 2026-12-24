@@ -41,6 +41,7 @@ Nukkit 的保護與紀錄插件：用旗標設定各世界、區域、領地的�
 | `/protect rollback items <here [半徑]\|player <玩家>> [時間]` | 只還原容器物品 |
 | `/protect rollback <confirm\|cancel>` | 執行或取消預覽 |
 | `/protect isolate <玩家> [時間]`、`/protect unisolate <玩家>`、`/protect isolate list` | 隔離玩家：其操作不生效，僅本人畫面顯示成功；不填時間就到解除為止 |
+| `/protect inv <玩家> [ender]` | 以箱子視窗查看背包、裝備、副手或終界箱；在線玩家可逐格移動物品，離線玩家唯讀 |
 
 時間寫法如 `30m`、`2h`、`7d`。
 
@@ -121,6 +122,7 @@ Command `/protect` (alias `/ptc`); `/protect help` lists everything.
 | `/protect log check\|here\|player\|commands\|stats` | Lookup |
 | `/protect rollback here\|player\|items`, then `confirm` or `cancel` | Preview, then roll back |
 | `/protect isolate <player> [time]`, `/protect unisolate <player>` | Their actions have no effect, shown as success to them only; without a time until released |
+| `/protect inv <player> [ender]` | Inventory, armour, off hand or ender chest as a chest window; items of an online player can be moved slot by slot, an offline player is read only |
 
 | Permission | Default |
 |---|---|

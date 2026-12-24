@@ -67,6 +67,9 @@ public final class Main extends PluginBase implements Listener {
     /** Kept apart from wire(), so a reload does not free anyone. */
     private dev.toka.protect.listener.Isolation isolation;
     private ProtectWindow windows;
+    private dev.toka.protect.view.InventoryViews inventories;
+
+    public dev.toka.protect.view.InventoryViews inventories() { return inventories; }
     /** Listeners made by wire(), so a reload can take them down. */
     private final List<Listener> listeners = new java.util.ArrayList<>();
     private final Map<String, Messages> languages = new HashMap<>();
@@ -98,6 +101,8 @@ public final class Main extends PluginBase implements Listener {
             isolation = new dev.toka.protect.listener.Isolation(this, pluginDirectory.resolve("isolated.txt"));
             getServer().getPluginManager().registerEvents(isolation, this);
             getServer().getScheduler().scheduleRepeatingTask(this, isolation::expire, 100);
+            inventories = new dev.toka.protect.view.InventoryViews(this);
+            getServer().getPluginManager().registerEvents(inventories, this);
             windows = new ProtectWindow(this);
             getServer().getPluginManager().registerEvents(windows, this);
             command = new ProtectCommand(this);
@@ -311,6 +316,7 @@ public final class Main extends PluginBase implements Listener {
     }
 
     @Override public void onDisable() {
+        if (inventories != null) inventories.closeAll();
         if (command != null) {
             var commands = getServer().getCommandMap();
             commands.getCommands().entrySet().removeIf(entry -> entry.getValue() == command);

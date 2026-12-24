@@ -24,7 +24,8 @@ public final class ProtectCommand extends Command {
             new HelpPages.Section("flags", "tokaprotect.admin", List.of("status", "show", "set", "layers", "enforce", "reset", "reload", "permissions")),
             new HelpPages.Section("log", "tokaprotect.admin", List.of("log", "logCheck", "logPlayer", "logCommands", "logStats")),
             new HelpPages.Section("rollback", "tokaprotect.admin", List.of("rollback", "rollbackConfirm")),
-            new HelpPages.Section("isolate", "tokaprotect.admin", List.of("isolate", "isolateNote")));
+            new HelpPages.Section("isolate", "tokaprotect.admin", List.of("isolate", "isolateNote")),
+            new HelpPages.Section("inventory", "tokaprotect.admin", List.of("inv", "invNote")));
     private final Main plugin;
     private final HelpPages help;
 
@@ -85,6 +86,8 @@ public final class ProtectCommand extends Command {
                 CommandParameter.newType("player", false, CommandParamType.TARGET), CommandParameter.newType("time", true, CommandParamType.STRING)});
         rebuiltParams.put("unisolate", new CommandParameter[]{word("action", false, "TokaProtectUnisolate", "unisolate"),
                 CommandParameter.newType("player", false, CommandParamType.TARGET)});
+        rebuiltParams.put("inv", new CommandParameter[]{word("action", false, "TokaProtectInv", "inv"),
+                CommandParameter.newType("player", false, CommandParamType.TARGET), word("part", true, "TokaProtectInvPart", "ender")});
         rebuiltParams.put("isolateList", new CommandParameter[]{word("action", false, "TokaProtectIsolate", "isolate"), word("what", false, "TokaProtectIsolateList", "list")});
         setCommandParameters(rebuiltParams);
     }
@@ -117,6 +120,7 @@ public final class ProtectCommand extends Command {
                 case "status" -> { admin(sender); status(sender); }
                 case "log" -> { admin(sender); log(sender, args); }
                 case "rollback" -> { admin(sender); rollback(sender, args); }
+                case "inv" -> { admin(sender); inventory(sender, args); }
                 case "isolate" -> { admin(sender); isolate(sender, args); }
                 case "unisolate" -> { admin(sender); unisolate(sender, args); }
                 case "reset" -> { admin(sender); reset(sender, args); }
@@ -149,6 +153,16 @@ public final class ProtectCommand extends Command {
 
     private void admin(CommandSender sender) {
         if (!plugin.isAdmin(sender)) throw new SecurityException();
+    }
+
+    /** /protect inv <player> [ender]: another player's inventory or ender chest as a chest window. */
+    private void inventory(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) throw new IllegalArgumentException("PLAYER_ONLY");
+        boolean ender = args.length > 2 && args[args.length - 1].equalsIgnoreCase("ender");
+        String name = String.join(" ", Arrays.copyOfRange(args, 1, ender ? args.length - 1 : args.length)).replace("\"", "");
+        if (name.isEmpty()) throw new IllegalArgumentException("USAGE");
+        String failure = plugin.inventories().open(player, name, ender);
+        if (failure != null) send(sender, failure);
     }
 
     private void flags(CommandSender sender) {

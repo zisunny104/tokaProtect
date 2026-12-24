@@ -41,12 +41,14 @@ help:
     log: "紀錄"
     rollback: "還原"
     isolate: "隔離"
+    inventory: "背包"
   sec:
     read: "§b基本：查看這裡的保護規則"
     flags: "§b設定旗標（管理員）"
     log: "§b方塊與指令紀錄（管理員）"
     rollback: "§b還原方塊（管理員）"
     isolate: "§b隔離玩家（管理員）"
+    inventory: "§b查看背包（管理員）"
   fly: "§e/protect fly [on|off] §7- §b在自己的領地開關飛行（需 tokaland.fly.claim；管理員可用於任何領地）"
   menu: "§e/protect admin §7- §b開啟保護視窗（管理員；直接輸入 /protect 也一樣）"
   reload: "§e/protect reload §7- §b重新讀取設定與語言"
@@ -68,6 +70,8 @@ help:
   enforce: "§8加上 enforce 表示強制：下層不能覆蓋。inherit 表示不設定，跟著上一層。"
   isolate: "§e/protect isolate <玩家> [時間] §7- §b隔離；§e/protect unisolate <玩家> §7- §b解除；§e/protect isolate list §7- §b名單"
   isolateNote: "§8隔離期間他的動作不生效，只有他自己看起來成功。不填時間就到解除為止，時間例如 30m、2h、7d。"
+  inv: "§e/protect inv <玩家> [ender] §7- §b查看背包、裝備與副手；加 ender 看終界箱"
+  invNote: "§8在線玩家可以直接移動物品，只改動那一格；離線玩家只能看。前三排第一列是快捷欄，之後是頭盔、胸甲、護腿、靴子、副手。"
 flags:
   title: "§6=== §f§l保護旗標§r §6==="
   row: "§e${0} §7- ${1} §8| §b${2}"
@@ -254,3 +258,10 @@ entry:
   help: '/protect help 查看指令說明'
   playerOnly: '只能在遊戲內使用。'
   admin: '/protect admin 開啟管理視窗'
+inv:
+  title: "${0} 的背包"
+  titleEnder: "${0} 的終界箱"
+  titleOffline: "${0} 的背包（離線）"
+  self: "§e[保護] 看自己的背包直接打開就好。"
+  noRoom: "§c[保護] 附近沒有地方放查看用的箱子，換個位置再試。"
+  readOnly: "§e[保護] 離線玩家的物品只能看。"
