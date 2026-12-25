@@ -49,6 +49,7 @@ help:
     rollback: "§bUndo block changes (administrators)"
     isolate: "§bIsolate a player (administrators)"
     inventory: "§bInventories (administrators)"
+  outline: "§e/protect outline [on|off] §7- §bOutlines of the regions and claims around you, following you"
   fly: "§e/protect fly [on|off] §7- §bSwitch flight in your own claim (needs tokaland.fly.claim; administrators in any claim)"
   menu: "§e/protect admin §7- §bOpen the protect window (administrators; /protect alone does it too)"
   reload: "§e/protect reload §7- §bRead the settings and texts again"
@@ -265,3 +266,7 @@ inv:
   self: "§e[Protect] Just open your own inventory."
   noRoom: "§c[Protect] No room nearby for the viewing chest. Try somewhere else."
   readOnly: "§e[Protect] An offline player's items are read only."
+outline:
+  "on": "§aArea outlines on: they show as you come near an area."
+  "off": "§eArea outlines off."
+  missing: "§cOutlines need the BoundingBoxAPI plugin, which is not enabled."

@@ -20,7 +20,7 @@ public final class ProtectCommand extends Command {
     public static final String CLAIM_FLY = "tokaland.fly.claim";
     /** Basics first; the topics for administrators follow, one page group each. */
     public static final List<HelpPages.Section> SECTIONS = List.of(
-            new HelpPages.Section("read", null, List.of("flags", "info", "menu", "fly")),
+            new HelpPages.Section("read", null, List.of("flags", "info", "menu", "fly", "outline")),
             new HelpPages.Section("flags", "tokaprotect.admin", List.of("status", "show", "set", "layers", "enforce", "reset", "reload", "permissions")),
             new HelpPages.Section("log", "tokaprotect.admin", List.of("log", "logCheck", "logPlayer", "logCommands", "logStats")),
             new HelpPages.Section("rollback", "tokaprotect.admin", List.of("rollback", "rollbackConfirm")),
@@ -34,7 +34,7 @@ public final class ProtectCommand extends Command {
         setAliases(new String[]{"ptc"});
         this.plugin = plugin;
         help = new HelpPages("protect", SECTIONS, plugin::text, (sender, permission) -> plugin.isAdmin(sender));
-        setPermission("tokaprotect.use;tokaprotect.admin");
+        setPermission("tokaprotect.use;tokaprotect.admin;tokaprotect.outline");
         refreshNames();
     }
 
@@ -54,6 +54,7 @@ public final class ProtectCommand extends Command {
         rebuiltParams.put("menuRegion", new CommandParameter[]{word("action", false, "TokaProtectMenu", "admin"), word("layer", false, "TokaProtectLayerRegion", "region"),
                 CommandParameter.newType("target", CommandParamType.STRING)});
         rebuiltParams.put("fly", new CommandParameter[]{word("action", false, "TokaProtectFly", "fly"), word("value", true, "TokaProtectFlyValue", "on", "off")});
+        rebuiltParams.put("outline", new CommandParameter[]{word("action", false, "TokaProtectOutline", "outline"), word("value", true, "TokaProtectFlyValue", "on", "off")});
         rebuiltParams.put("help", new CommandParameter[]{word("action", false, "TokaProtectHelp", "help"), CommandParameter.newType("page", true, CommandParamType.INT)});
         rebuiltParams.put("logHere", new CommandParameter[]{word("action", false, "TokaProtectLog", "log"), word("what", false, "TokaProtectLogHere", "here"),
                 CommandParameter.newType("radius", true, CommandParamType.INT), CommandParameter.newType("time", true, CommandParamType.STRING), CommandParameter.newType("page", true, CommandParamType.INT)});
@@ -117,6 +118,7 @@ public final class ProtectCommand extends Command {
                 case "reload" -> { admin(sender); plugin.reloadSettings(); send(sender, "reload.done"); }
                 case "info" -> info(sender);
                 case "fly" -> fly(sender, args);
+                case "outline" -> outline(sender, args);
                 case "status" -> { admin(sender); status(sender); }
                 case "log" -> { admin(sender); log(sender, args); }
                 case "rollback" -> { admin(sender); rollback(sender, args); }
@@ -163,6 +165,18 @@ public final class ProtectCommand extends Command {
         if (name.isEmpty()) throw new IllegalArgumentException("USAGE");
         String failure = plugin.inventories().open(player, name, ender);
         if (failure != null) send(sender, failure);
+    }
+
+    /** /protect outline [on|off]: outlines of the protected areas that follow the player. */
+    private void outline(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) throw new IllegalArgumentException("PLAYER_ONLY");
+        if (!sender.hasPermission(dev.toka.protect.outline.OutlineShow.PERMISSION)) throw new SecurityException();
+        var outlines = plugin.outlines();
+        String value = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : outlines.on(player) ? "off" : "on";
+        if (!value.equals("on") && !value.equals("off")) throw new IllegalArgumentException("USAGE");
+        if (value.equals("on") && !outlines.available()) { send(sender, "outline.missing"); return; }
+        outlines.set(player, value.equals("on"));
+        send(sender, "outline." + value);
     }
 
     private void flags(CommandSender sender) {

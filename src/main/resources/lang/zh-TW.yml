@@ -49,6 +49,7 @@ help:
     rollback: "§b還原方塊（管理員）"
     isolate: "§b隔離玩家（管理員）"
     inventory: "§b查看背包（管理員）"
+  outline: "§e/protect outline [on|off] §7- §b開關保護區外框：走到哪裡就顯示那裡的區域與領地"
   fly: "§e/protect fly [on|off] §7- §b在自己的領地開關飛行（需 tokaland.fly.claim；管理員可用於任何領地）"
   menu: "§e/protect admin §7- §b開啟保護視窗（管理員；直接輸入 /protect 也一樣）"
   reload: "§e/protect reload §7- §b重新讀取設定與語言"
@@ -265,3 +266,7 @@ inv:
   self: "§e[保護] 看自己的背包直接打開就好。"
   noRoom: "§c[保護] 附近沒有地方放查看用的箱子，換個位置再試。"
   readOnly: "§e[保護] 離線玩家的物品只能看。"
+outline:
+  "on": "§a保護區外框已開啟：靠近保護區就會顯示。"
+  "off": "§e保護區外框已關閉。"
+  missing: "§c外框顯示需要 BoundingBoxAPI 插件，目前沒有啟用。"

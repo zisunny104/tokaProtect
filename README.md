@@ -20,6 +20,7 @@ Nukkit 的保護與紀錄插件：用旗標設定各世界、區域、領地的�
 | --- | --- |
 | `/protect info` | 查看腳下的規則，以及由哪一層決定 |
 | `/protect flags` | 列出所有旗標與預設值 |
+| `/protect outline [on\|off]` | 走到區域、領地、子領地或設施裡面或旁邊時顯示外框（需 `tokaprotect.outline`，預設所有人；需要 BoundingBoxAPI）。同時最多幾個框依 BoundingBoxAPI 的設定 |
 | `/protect fly [on\|off]` | 在自己的領地開關飛行（需 `tokaland.fly.claim`；管理員可用於任何領地） |
 
 ### 管理員
@@ -117,6 +118,7 @@ Command `/protect` (alias `/ptc`); `/protect help` lists everything.
 | Command | Purpose |
 |---|---|
 | `/protect info`, `flags`, `fly [on\|off]` | Rules here, flag list, flight in your own claim (needs `tokaland.fly.claim`; administrators in any claim) |
+| `/protect outline [on\|off]` | Outlines of the regions and claims around you, following you (`tokaprotect.outline`, everyone by default; needs BoundingBoxAPI) |
 | `/protect admin` | Management window |
 | `/protect set <world\|region\|claim> <target> <flag> <allow\|deny\|inherit> [enforce]` | Set a flag; smaller scopes win unless a wider one is enforced |
 | `/protect log check\|here\|player\|commands\|stats` | Lookup |

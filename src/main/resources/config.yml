@@ -24,6 +24,9 @@ player:
   auto-pickup: true
 flight:
   kick-illegal: false
+# /protect outline：站在保護區（區域、領地、子領地、設施）裡面或幾格以內時顯示外框。
+outline:
+  reach: 3
 # 某個功能在時間窗內連續出錯達次數，就自動停用該功能，其他功能照常；修好後用 /protect reset <功能> 重新啟用。
 breaker:
   failures: 5

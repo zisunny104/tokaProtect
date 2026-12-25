@@ -70,6 +70,8 @@ public final class Main extends PluginBase implements Listener {
     private dev.toka.protect.view.InventoryViews inventories;
 
     public dev.toka.protect.view.InventoryViews inventories() { return inventories; }
+    private dev.toka.protect.outline.OutlineShow outlines;
+    public dev.toka.protect.outline.OutlineShow outlines() { return outlines; }
     /** Listeners made by wire(), so a reload can take them down. */
     private final List<Listener> listeners = new java.util.ArrayList<>();
     private final Map<String, Messages> languages = new HashMap<>();
@@ -103,6 +105,9 @@ public final class Main extends PluginBase implements Listener {
             getServer().getScheduler().scheduleRepeatingTask(this, isolation::expire, 100);
             inventories = new dev.toka.protect.view.InventoryViews(this);
             getServer().getPluginManager().registerEvents(inventories, this);
+            outlines = new dev.toka.protect.outline.OutlineShow(this);
+            getServer().getPluginManager().registerEvents(outlines, this);
+            getServer().getScheduler().scheduleRepeatingTask(this, outlines::tick, 10);
             windows = new ProtectWindow(this);
             getServer().getPluginManager().registerEvents(windows, this);
             command = new ProtectCommand(this);
@@ -317,6 +322,7 @@ public final class Main extends PluginBase implements Listener {
 
     @Override public void onDisable() {
         if (inventories != null) inventories.closeAll();
+        if (outlines != null) outlines.close();
         if (command != null) {
             var commands = getServer().getCommandMap();
             commands.getCommands().entrySet().removeIf(entry -> entry.getValue() == command);
