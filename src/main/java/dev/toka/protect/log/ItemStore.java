@@ -11,7 +11,7 @@ import java.util.*;
  * and by count in small chunks. Names are kept as text because these rows live for days, not months.
  */
 public final class ItemStore implements AutoCloseable {
-    /** @param box inclusive bounds; null world means every world, null actor every player */
+    /** The box bounds are inclusive; null world means every world, null actor every player */
     public record Query(String world, Integer minX, Integer maxX, Integer minY, Integer maxY, Integer minZ, Integer maxZ, UUID actor, Long since, int limit) {
         public static Query at(String world, int x, int y, int z, int radius, long since, int limit) {
             return new Query(world, x - radius, x + radius, y - radius, y + radius, z - radius, z + radius, null, since, limit);

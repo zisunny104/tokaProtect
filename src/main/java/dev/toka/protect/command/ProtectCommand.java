@@ -157,7 +157,7 @@ public final class ProtectCommand extends Command {
         if (!plugin.isAdmin(sender)) throw new SecurityException();
     }
 
-    /** /protect inv <player> [ender]: another player's inventory or ender chest as a chest window. */
+    /** /protect inv &lt;player&gt; [ender]: another player's inventory or ender chest as a chest window. */
     private void inventory(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) throw new IllegalArgumentException("PLAYER_ONLY");
         boolean ender = args.length > 2 && args[args.length - 1].equalsIgnoreCase("ender");
@@ -276,7 +276,7 @@ public final class ProtectCommand extends Command {
         }
     }
 
-    /** /protect log here [radius] [time] [page] | check | player <name> [time] [page] | stats */
+    /** /protect log here [radius] [time] [page] | check | player &lt;name&gt; [time] [page] | stats */
     private void log(CommandSender sender, String[] args) {
         if (need(args, 1).equalsIgnoreCase("commands")) { commands(sender, args); return; }
         var view = plugin.logView();
@@ -306,7 +306,7 @@ public final class ProtectCommand extends Command {
         }
     }
 
-    /** /protect rollback here [radius] [time] | player <name> [time] | items here [radius] [time] | items player <name> [time] | confirm | cancel */
+    /** /protect rollback here [radius] [time] | player &lt;name&gt; [time] | items here [radius] [time] | items player &lt;name&gt; [time] | confirm | cancel */
     private void rollback(CommandSender sender, String[] args) {
         var rollback = plugin.rollback();
         if (rollback == null) throw new IllegalArgumentException("LOG_OFF");
@@ -371,7 +371,7 @@ public final class ProtectCommand extends Command {
         audit.show(sender, actor, who.equals("*") ? "*" : who, System.currentTimeMillis() - span, page);
     }
 
-    /** /protect isolate <player> [time] | list */
+    /** /protect isolate &lt;player&gt; [time] | list */
     private void isolate(CommandSender sender, String[] args) throws IOException {
         var isolation = plugin.isolation();
         if (need(args, 1).equalsIgnoreCase("list") && args.length == 2) {

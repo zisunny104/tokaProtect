@@ -20,8 +20,6 @@ import cn.nukkit.event.player.*;
 import cn.nukkit.item.ItemBucket;
 import cn.nukkit.network.protocol.UpdateBlockPacket;
 import dev.toka.protect.Main;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.UUID;
 
 /**
