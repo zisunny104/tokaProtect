@@ -44,8 +44,11 @@ public final class PlayerListener implements Listener {
         event.getPlayer().setCheckMovement(checkMovement);
     }
 
-    /** What does not fit stays a drop on the ground. */
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true) public void onBreak(BlockBreakEvent event) {
+    /**
+     * What does not fit stays a drop on the ground. MONITOR on purpose: other plugins still refuse breaks at HIGHEST (stall
+     * and business signs), and handing out the drops before that would double the block.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void onBreak(BlockBreakEvent event) {
         if (!autoPickup) return;
         Player player = event.getPlayer();
         PlayerInventory inventory = player.getInventory();

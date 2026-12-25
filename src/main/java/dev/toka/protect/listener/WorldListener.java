@@ -74,12 +74,21 @@ public final class WorldListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
-        if (on(Feature.EXPLOSIONS) && !allowed(Feature.EXPLOSIONS, Flag.EXPLOSIONS, event.getPosition())) event.setCancelled();
+        if (!on(Feature.EXPLOSIONS)) return;
+        if (!allowed(Feature.EXPLOSIONS, Flag.EXPLOSIONS, event.getPosition())) event.setCancelled();
+        else spare(event.getBlockList());
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {
-        if (on(Feature.EXPLOSIONS) && !allowed(Feature.EXPLOSIONS, Flag.EXPLOSIONS, event.getPosition())) event.setCancelled();
+        if (!on(Feature.EXPLOSIONS)) return;
+        if (!allowed(Feature.EXPLOSIONS, Flag.EXPLOSIONS, event.getPosition())) event.setCancelled();
+        else spare(event.getBlockList());
+    }
+
+    /** A blast that may go off still leaves alone the blocks that stand where explosions are off. */
+    private void spare(List<Block> blocks) {
+        blocks.removeIf(block -> !allowed(Feature.EXPLOSIONS, Flag.EXPLOSIONS, block));
     }
 
     // ---- farmland ---------------------------------------------------------------------------------------------
