@@ -51,7 +51,7 @@ help:
     inventory: "§bInventories (administrators)"
   outline: "§e/protect outline [on|off] §7- §bOutlines of the regions and claims around you, following you"
   fly: "§e/protect fly [on|off] §7- §bSwitch flight in your own claim (needs tokaland.fly.claim; administrators in any claim)"
-  menu: "§e/protect admin §7- §bOpen the protect window (administrators; /protect alone does it too)"
+  menu: "§e/protect admin §7- §bOpen the protect window (administrators)"
   reload: "§e/protect reload §7- §bRead the settings and texts again"
   permissions: "§8Permissions: tokaprotect.use looks; tokaprotect.admin manages; tokaland.fly may fly; tokaland.fly.claim switches flight in your own claim; tokaprotect.fly.bypass skips the flight check. Administrators also include operators and toka.identity.admin."
   rollbackConfirm: "§e/protect rollback confirm|cancel §7- §bRun or cancel the previewed rollback (within 60 seconds by default)"
