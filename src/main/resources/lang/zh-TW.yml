@@ -257,7 +257,6 @@ isolate:
 entry:
   description: '世界、區域與領地保護，方塊與指令紀錄、查詢及還原。'
   help: '/protect help 查看指令說明'
-  playerOnly: '只能在遊戲內使用。'
   admin: '/protect admin 開啟管理視窗'
 inv:
   title: "${0} 的背包"

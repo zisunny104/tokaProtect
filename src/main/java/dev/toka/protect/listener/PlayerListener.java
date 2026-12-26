@@ -33,8 +33,6 @@ public final class PlayerListener implements Listener {
         this.autoPickup = autoPickup;
     }
 
-    public boolean autoPickup() { return autoPickup; }
-
     @EventHandler public void onDeath(PlayerDeathEvent event) {
         if (keepInventory) event.setKeepInventory(true);
         if (keepExperience) event.setKeepExperience(true);

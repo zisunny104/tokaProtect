@@ -57,7 +57,6 @@ public final class LogWriter<T> implements AutoCloseable {
     public long written() { return written.get(); }
     public long dropped() { return dropped.get(); }
     public long failed() { return failed.get(); }
-    public int queued() { return queue.size(); }
 
     private void run() {
         long lastMaintenance = System.currentTimeMillis();

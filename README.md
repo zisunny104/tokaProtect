@@ -12,7 +12,7 @@ Nukkit 的保護與紀錄插件：用旗標設定各世界、區域、領地的�
 
 ## 開始使用
 
-指令是 `/protect`，縮寫 `/ptc`。管理員直接輸入會開啟保護視窗；其他玩家看到說明。完整用法輸入 `/protect help`。
+指令是 `/protect`，縮寫 `/ptc`。直接輸入顯示簡介與入口，管理員用 `/protect admin` 開啟保護視窗。完整用法輸入 `/protect help`。
 
 ### 玩家
 
@@ -61,6 +61,7 @@ Nukkit 的保護與紀錄插件：用旗標設定各世界、區域、領地的�
 | 權限 | 內容 | 預設 |
 | --- | --- | --- |
 | `tokaprotect.use` | 查看規則 | 所有人 |
+| `tokaprotect.outline` | 顯示保護區外框 | 所有人 |
 | `tokaprotect.admin` | 管理旗標、紀錄、還原、隔離 | OP |
 | `tokaland.fly` | 在允許處飛行 | 無 |
 | `tokaland.fly.claim` | 開關自己領地的飛行 | OP |
@@ -77,7 +78,7 @@ OP 與 `toka.identity.admin` 也視為管理員。
 
 ## 設定
 
-`config.yml` 內每一項都有註解，主要分為：運作模式 `mode`、各功能開關 `features`、玩家規則 `player`、紀錄保留 `log`／`items`／`audit`、還原上限 `rollback`、隔離 `isolation`。
+`config.yml` 內每一項都有註解，主要分為：運作模式 `mode`、各功能開關 `features`、玩家規則 `player`、紀錄保留 `log`／`items`／`audit`、還原上限 `rollback`、隔離 `isolation`、飛行 `flight`、外框 `outline`、連續出錯時自動停用 `breaker`、儲存 `storage`。
 
 ## 依賴
 
@@ -94,6 +95,7 @@ OP 與 `toka.identity.admin` 也視為管理員。
 | tokaDiscordLink | 訊息送到 Discord |
 | tokaLand | 領地層旗標、領地飛行 |
 | tokaRegions | 區域層旗標 |
+| BoundingBoxAPI | 顯示保護區外框 |
 
 jar 內已包含，不需另外安裝：tokaStorage、tokaI18n（GPL-3.0）、Gson、SnakeYAML、SQLite JDBC（Apache-2.0）、SLF4J（MIT）。
 
@@ -129,6 +131,7 @@ Command `/protect` (alias `/ptc`); `/protect help` lists everything.
 | Permission | Default |
 |---|---|
 | `tokaprotect.use` | Everyone |
+| `tokaprotect.outline` | Everyone |
 | `tokaprotect.admin` | OP |
 | `tokaland.fly` | None |
 | `tokaland.fly.claim` | OP |
@@ -151,6 +154,7 @@ Repeated cobblestone-generator blocks and redstone or furnace on/off switching a
 | tokaDiscordLink | Messages to Discord |
 | tokaLand | Claim flags and claim flight (the claim switch is stored there) |
 | tokaRegions | Region flags |
+| BoundingBoxAPI | Outlines of protected areas |
 
 Bundled libraries are listed in the Chinese section above. Java version: see `pom.xml`. Build: `build.ps1`.
 

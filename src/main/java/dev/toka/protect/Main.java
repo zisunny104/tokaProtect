@@ -76,8 +76,6 @@ public final class Main extends PluginBase implements Listener {
     private final List<Listener> listeners = new java.util.ArrayList<>();
     private final Map<String, Messages> languages = new HashMap<>();
 
-    private StatusFile statusFile;
-
     private java.util.Map<String, Object> statusFields() {
         var m = new java.util.LinkedHashMap<String, Object>();
         m.put("online", getServer().getOnlinePlayers().size());
@@ -85,7 +83,7 @@ public final class Main extends PluginBase implements Listener {
     }
 
     @Override public void onEnable() {
-        statusFile = StatusFile.start(this, this::statusFields);
+        StatusFile.start(this, this::statusFields);
         instance = this;
         saveDefaultConfig();
         declareFlightPermissions();
@@ -370,7 +368,6 @@ public final class Main extends PluginBase implements Listener {
     public dev.toka.protect.rollback.Rollback rollback() { return rollback; }
     public Inspector inspector() { return inspector; }
     public dev.toka.protect.listener.Isolation isolation() { return isolation; }
-    public LogWriter<LogRecord> logWriter() { return logWriter; }
     public AuditView auditView() { return auditView; }
     public Mode mode() { return mode; }
     public Breaker breaker() { return breaker; }

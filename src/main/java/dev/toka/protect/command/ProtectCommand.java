@@ -103,7 +103,7 @@ public final class ProtectCommand extends Command {
             if (sender instanceof cn.nukkit.Player && (plugin.isAdmin(sender))) send(sender,"entry.admin");
             return true;
         }
-        String action = args.length == 0 ? (sender instanceof Player && plugin.isAdmin(sender) ? "menu" : "help") : args[0].toLowerCase(Locale.ROOT);
+        String action = args[0].toLowerCase(Locale.ROOT);
         try {
             switch (action) {
                 case "help" -> help.show(sender, args.length > 1 ? Arrays.copyOfRange(args, 1, args.length) : new String[0]);

@@ -257,7 +257,6 @@ isolate:
 entry:
   description: 'World, region and land protection, block and command logs, queries and rollback.'
   help: '/protect help View commands'
-  playerOnly: 'This command is only available in game.'
   admin: '/protect admin Open administration'
 inv:
   title: "${0}'s inventory"
